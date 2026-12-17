@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard | {{ site_settings.lab_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; overflow-x: hidden; }
+        .desktop-sidebar { width: 250px; min-height: 100vh; background: #0f172a; color: #cbd5e1; position: fixed; top: 0; left: 0; z-index: 100; }
+        .sidebar-nav .nav-link { color: #94a3b8; padding: 11px 16px; border-radius: 8px; margin: 3px 10px; font-weight: 500; font-size: 0.92rem; }
+        .sidebar-nav .nav-link:hover, .sidebar-nav .nav-link.active { background: #1e293b; color: #ffffff; }
+        .sidebar-nav .nav-link.active { border-left: 3px solid #14b8a6; }
+        .main-content { margin-left: 250px; padding: 24px 28px; }
+        .stat-card { border: none; border-radius: 14px; }
+        .btn-teal { background: #0b6b64; color: #fff; border: none; }
+        .btn-teal:hover { background: #08544e; color: #fff; }
+        .text-teal { color: #0b6b64; }
+        .thumb-sm { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+        .banner-preview { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+        @media (max-width: 991px) {
+            .main-content { margin-left: 0; padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Mobile Top Header -->
+<header class="d-lg-none sticky-top bg-dark text-white px-3 py-2 d-flex justify-content-between align-items-center shadow-sm">
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Open menu">
+            <i class="bi bi-list fs-5"></i>
+        </button>
+        <span class="fw-bold text-truncate" style="max-width: 210px;">
+            <i class="bi bi-heart-pulse-fill text-info me-1"></i>{{ site_settings.lab_name }}
+        </span>
+    </div>
+    <a href="{% url 'staff_logout' %}" class="btn btn-outline-danger btn-sm" aria-label="Logout"><i class="bi bi-box-arrow-right"></i></a>
+</header>
+
+<!-- Mobile Offcanvas Drawer -->
+<div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="mobileSidebar" style="width: 260px;">
+    <div class="offcanvas-header border-bottom border-secondary">
+        <h5 class="offcanvas-title fw-bold text-truncate"><i class="bi bi-heart-pulse-fill text-info me-2"></i>{{ site_settings.lab_name }}</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-0 py-3">
+        <nav class="nav flex-column sidebar-nav flex-grow-1">
+            {% if perms.bookings or perms.reports %}
+            <a class="nav-link {% if active_tab == 'bookings' %}active{% endif %}" href="?tab=bookings"><i class="bi bi-clipboard2-data-fill me-2"></i> Bookings &amp; Reports</a>
+            {% endif %}
+            {% if perms.catalog %}
+            <a class="nav-link {% if active_tab == 'tests' %}active{% endif %}" href="?tab=tests"><i class="bi bi-droplet-half me-2"></i> Diagnostic Tests</a>
+            <a class="nav-link {% if active_tab == 'packages' %}active{% endif %}" href="?tab=packages"><i class="bi bi-stars me-2"></i> Health Packages</a>
+            <a class="nav-link {% if active_tab == 'banners' %}active{% endif %}" href="?tab=banners"><i class="bi bi-images me-2"></i> Home Banners</a>
+            {% endif %}
+            {% if request.user.is_superuser %}
+            <a class="nav-link {% if active_tab == 'staff' %}active{% endif %}" href="?tab=staff"><i class="bi bi-people-fill me-2"></i> Staff &amp; Access</a>
+            <a class="nav-link {% if active_tab == 'settings' %}active{% endif %}" href="?tab=settings"><i class="bi bi-sliders me-2"></i> Lab Settings</a>
+            {% endif %}
+            <hr class="border-secondary mx-3 my-2">
+            <a class="nav-link" href="{% url 'home' %}" target="_blank"><i class="bi bi-globe me-2"></i> Client Website</a>
+            {% if request.user.is_superuser %}
+            <a class="nav-link" href="/admin/" target="_blank"><i class="bi bi-gear-fill me-2"></i> Django Admin</a>
+            {% endif %}
+        </nav>
+        <div class="px-3 pt-3 border-top border-secondary small">Logged in as <strong>{{ request.user.username|title }}</strong></div>
+    </div>
+</div>
+
+<!-- Desktop Fixed Sidebar -->
+<aside class="desktop-sidebar d-none d-lg-flex flex-column py-4">
+    <div class="px-4 mb-4">
+        <h6 class="fw-bold text-white mb-0 text-truncate"><i class="bi bi-heart-pulse-fill text-info me-2"></i>{{ site_settings.lab_name }}</h6>
+        <small class="text-secondary">Lab Management Portal</small>
+    </div>
+    <nav class="nav flex-column sidebar-nav flex-grow-1">
+        {% if perms.bookings or perms.reports %}
+        <a class="nav-link {% if active_tab == 'bookings' %}active{% endif %}" href="?tab=bookings"><i class="bi bi-clipboard2-data-fill me-2"></i> Bookings &amp; Reports</a>
+        {% endif %}
+        {% if perms.catalog %}
+        <a class="nav-link {% if active_tab == 'tests' %}active{% endif %}" href="?tab=tests"><i class="bi bi-droplet-half me-2"></i> Diagnostic Tests</a>
+        <a class="nav-link {% if active_tab == 'packages' %}active{% endif %}" href="?tab=packages"><i class="bi bi-stars me-2"></i> Health Packages</a>
+        <a class="nav-link {% if active_tab == 'banners' %}active{% endif %}" href="?tab=banners"><i class="bi bi-images me-2"></i> Home Banners</a>
+        {% endif %}
+        {% if request.user.is_superuser %}
+        <a class="nav-link {% if active_tab == 'staff' %}active{% endif %}" href="?tab=staff"><i class="bi bi-people-fill me-2"></i> Staff &amp; Access</a>
+        <a class="nav-link {% if active_tab == 'settings' %}active{% endif %}" href="?tab=settings"><i class="bi bi-sliders me-2"></i> Lab Settings</a>
+        {% endif %}
+        <hr class="border-secondary mx-3 my-3">
+        <a class="nav-link" href="{% url 'home' %}" target="_blank"><i class="bi bi-globe me-2"></i> Client Website</a>
+        {% if request.user.is_superuser %}
+        <a class="nav-link" href="/admin/" target="_blank"><i class="bi bi-gear-fill me-2"></i> Django Admin</a>
+        {% endif %}
+    </nav>
+    <div class="px-4 pt-3 border-top border-secondary">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-white fw-semibold small">{{ request.user.username|title }}</div>
+                <small class="text-secondary">{% if request.user.is_superuser %}Lab Owner{% else %}Lab Staff{% endif %}</small>
+            </div>
+            <a href="{% url 'staff_logout' %}" class="btn btn-outline-danger btn-sm" title="Logout"><i class="bi bi-box-arrow-right"></i></a>
+        </div>
+    </div>
+</aside>
+
+<!-- Main Workspace -->
+<main class="main-content">
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %} alert-dismissible fade show border-0 shadow-sm small">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- ==================== TAB 1: BOOKINGS & REPORTS ==================== -->
+    {% if active_tab == 'bookings' and perms.bookings or active_tab == 'bookings' and perms.reports %}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">Bookings &amp; Reports</h4>
+            <p class="text-muted small mb-0">Manage patient appointments and upload PDF reports.</p>
+        </div>
+        {% if perms.bookings %}
+        <button class="btn btn-teal btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#walkinModal">
+            <i class="bi bi-person-plus me-1"></i> Walk-in Patient
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="row g-2 g-md-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="card stat-card shadow-sm p-3"><small class="text-muted fw-semibold">BOOKINGS</small><h4 class="fw-bold mb-0 mt-1">{{ total_bookings }}</h4></div></div>
+        <div class="col-6 col-xl-3"><div class="card stat-card shadow-sm p-3"><small class="text-muted fw-semibold">IN PROGRESS</small><h4 class="fw-bold mb-0 mt-1 text-warning">{{ pending_count }}</h4></div></div>
+        <div class="col-6 col-xl-3"><div class="card stat-card shadow-sm p-3"><small class="text-muted fw-semibold">READY</small><h4 class="fw-bold mb-0 mt-1 text-success">{{ ready_count }}</h4></div></div>
+        <div class="col-6 col-xl-3"><div class="card stat-card shadow-sm p-3"><small class="text-muted fw-semibold">EST. REVENUE</small><h4 class="fw-bold mb-0 mt-1">₹{{ total_revenue|floatformat:0 }}</h4></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-1">
+                <a href="?tab=bookings" class="btn btn-sm {% if not status_filter and not type_filter %}btn-dark{% else %}btn-outline-secondary{% endif %}">All</a>
+                <a href="?tab=bookings&status=PENDING" class="btn btn-sm {% if status_filter == 'PENDING' %}btn-dark{% else %}btn-outline-secondary{% endif %}">Confirmed</a>
+                <a href="?tab=bookings&status=COLLECTED" class="btn btn-sm {% if status_filter == 'COLLECTED' %}btn-dark{% else %}btn-outline-secondary{% endif %}">Collected</a>
+                <a href="?tab=bookings&status=PROCESSING" class="btn btn-sm {% if status_filter == 'PROCESSING' %}btn-dark{% else %}btn-outline-secondary{% endif %}">Processing</a>
+                <a href="?tab=bookings&status=REPORT_READY" class="btn btn-sm {% if status_filter == 'REPORT_READY' %}btn-dark{% else %}btn-outline-secondary{% endif %}">Ready</a>
+                <a href="?tab=bookings&type=HOME" class="btn btn-sm {% if type_filter == 'HOME' %}btn-teal{% else %}btn-outline-secondary{% endif %}">Home</a>
+                <a href="?tab=bookings&type=LAB" class="btn btn-sm {% if type_filter == 'LAB' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Lab</a>
+            </div>
+            <form method="GET" class="d-flex gap-2 flex-grow-1 flex-md-grow-0">
+                <input type="hidden" name="tab" value="bookings">
+                <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search ID, Name, Phone...">
+                <button class="btn btn-teal btn-sm px-3"><i class="bi bi-search"></i></button>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small" style="min-width: 780px;">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th class="ps-3">BOOKING ID</th>
+                        <th>PATIENT</th>
+                        <th>TESTS &amp; PACKAGES</th>
+                        <th>STATUS</th>
+                        <th class="pe-3">PDF REPORTS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                    <tr>
+                        <td class="ps-3">
+                            <span class="fw-bold text-dark">{{ b.booking_id }}</span><br>
+                            {% if b.collection_type == 'HOME' %}
+                                <span class="badge bg-info bg-opacity-10 text-dark border">Home</span>
+                            {% else %}
+                                <span class="badge bg-primary bg-opacity-10 text-primary border">Lab Visit</span>
+                            {% endif %}
+                            <div class="text-muted mt-1">{{ b.preferred_date }}<br>{{ b.time_slot }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ b.patient_name }}</div>
+                            <div class="text-muted">{{ b.phone }}</div>
+                            <div class="text-muted text-truncate" style="max-width: 160px;">{{ b.address }}</div>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1 mb-1">
+                                {% for pkg in b.packages.all %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border">{{ pkg.name }}</span>
+                                {% endfor %}
+                                {% for t in b.tests.all %}
+                                    <span class="badge bg-light text-dark border">{{ t.name }}</span>
+                                {% endfor %}
+                                {% if not b.packages.all and not b.tests.all %}
+                                    <span class="text-muted">Via Prescription</span>
+                                {% endif %}
+                            </div>
+                            {% if b.prescription %}
+                                <a href="{{ b.prescription.url }}" target="_blank" class="badge bg-primary bg-opacity-10 text-primary text-decoration-none">View Rx</a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if perms.bookings %}
+                            <form method="POST" action="{% url 'update_status' b.id %}">
+                                {% csrf_token %}
+                                <select name="status" class="form-select form-select-sm fw-semibold" onchange="this.form.submit()" style="width: 145px;">
+                                    {% for code, label in b.STATUS_CHOICES %}
+                                        <option value="{{ code }}" {% if b.status == code %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ b.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="pe-3">
+                            {% if perms.reports %}
+                            <form method="POST" action="{% url 'upload_report' b.id %}" enctype="multipart/form-data" class="d-flex gap-1 mb-2">
+                                {% csrf_token %}
+                                <input type="text" name="report_title" class="form-control form-control-sm" placeholder="Title" required style="width: 95px;">
+                                <input type="file" name="report_pdf" accept=".pdf" class="form-control form-control-sm" required style="width: 135px;">
+                                <button class="btn btn-teal btn-sm" title="Upload PDF"><i class="bi bi-upload"></i></button>
+                            </form>
+                            {% endif %}
+                            {% for r in b.reports.all %}
+                                <div class="d-flex align-items-center justify-content-between bg-light rounded px-2 py-1 mb-1">
+                                    <a href="{{ r.report_pdf.url }}" target="_blank" class="text-decoration-none text-dark">{{ r.report_title }}</a>
+                                    {% if perms.reports %}
+                                    <form method="POST" action="{% url 'delete_report' r.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="btn btn-link text-danger p-0 ms-2" title="Delete Report"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center py-5 text-muted">No bookings found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 2: DIAGNOSTIC TESTS ==================== -->
+    {% elif active_tab == 'tests' and perms.catalog %}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">Diagnostic Tests ({{ all_tests.count }})</h4>
+            <p class="text-muted small mb-0">Add test photos, toggle Home Collection vs Lab Visit Only, and edit prices.</p>
+        </div>
+        <button class="btn btn-teal btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addTestModal"><i class="bi bi-plus-lg me-1"></i> Add Test</button>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small" style="min-width: 680px;">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th class="ps-3">TEST &amp; IMAGE</th>
+                        <th>CATEGORY</th>
+                        <th>COLLECTION</th>
+                        <th>PRICE</th>
+                        <th class="text-end pe-3">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in all_tests %}
+                    <tr>
+                        <td class="ps-3">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if t.image %}
+                                    <img src="{{ t.image.url }}" class="thumb-sm border" alt="{{ t.name }}">
+                                {% else %}
+                                    <div class="thumb-sm bg-light border d-flex align-items-center justify-content-center text-muted"><i class="bi bi-image"></i></div>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-bold">{{ t.name }} {% if not t.is_active %}<span class="badge bg-secondary">Hidden</span>{% endif %}</div>
+                                    <small class="text-muted">{{ t.preparation_notes|truncatechars:45 }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ t.get_category_display }}</span></td>
+                        <td>
+                            {% if t.home_collection_available %}
+                                <span class="badge bg-success bg-opacity-10 text-success">Home &amp; Lab</span>
+                            {% else %}
+                                <span class="badge bg-primary bg-opacity-10 text-primary">Lab Visit Only</span>
+                            {% endif %}
+                        </td>
+                        <td class="fw-bold text-teal">₹{{ t.price|floatformat:0 }}</td>
+                        <td class="text-end pe-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
+                                onclick="openEditTestModal(this)"
+                                data-id="{{ t.id }}"
+                                data-name="{{ t.name }}"
+                                data-category="{{ t.category }}"
+                                data-price="{{ t.price|floatformat:0 }}"
+                                data-fasting="{{ t.fasting_required|yesno:'true,false' }}"
+                                data-home="{{ t.home_collection_available|yesno:'true,false' }}"
+                                data-notes="{{ t.preparation_notes }}">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                            <form method="POST" action="{% url 'staff_toggle_test' t.id %}" class="d-inline">
+                                {% csrf_token %}
+                                <button class="btn btn-outline-secondary btn-sm py-0 px-2">{% if t.is_active %}Hide{% else %}Show{% endif %}</button>
+                            </form>
+                            <form method="POST" action="{% url 'staff_delete_test' t.id %}" class="d-inline">
+                                {% csrf_token %}
+                                <button class="btn btn-link text-danger p-0 ms-1" title="Delete Test"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center py-5 text-muted">No diagnostic tests added yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 3: HEALTH PACKAGES ==================== -->
+    {% elif active_tab == 'packages' and perms.catalog %}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">Health Packages ({{ all_packages.count }})</h4>
+            <p class="text-muted small mb-0">Create and edit discounted health checkup bundles.</p>
+        </div>
+        <button class="btn btn-teal btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addPackageModal"><i class="bi bi-stars me-1"></i> Create Package</button>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small" style="min-width: 600px;">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th class="ps-3">PACKAGE NAME</th>
+                        <th>TESTS</th>
+                        <th>PRICING</th>
+                        <th class="text-end pe-3">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in all_packages %}
+                    <tr>
+                        <td class="ps-3">
+                            <div class="fw-bold">{{ p.name }} {% if p.is_popular %}<span class="badge bg-warning text-dark">Popular</span>{% endif %}</div>
+                            <small class="text-muted">{{ p.description|truncatechars:60 }}</small>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ p.tests.count }} Tests</span></td>
+                        <td>
+                            <span class="text-muted text-decoration-line-through">₹{{ p.original_price|floatformat:0 }}</span>
+                            <strong class="text-success ms-1">₹{{ p.discounted_price|floatformat:0 }}</strong>
+                        </td>
+                        <td class="text-end pe-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
+                                onclick="openEditPackageModal(this)"
+                                data-id="{{ p.id }}"
+                                data-name="{{ p.name }}"
+                                data-description="{{ p.description }}"
+                                data-original="{{ p.original_price|floatformat:0 }}"
+                                data-discounted="{{ p.discounted_price|floatformat:0 }}"
+                                data-popular="{{ p.is_popular|yesno:'true,false' }}"
+                                data-tests="{% for t in p.tests.all %}{{ t.id }}{% if not forloop.last %},{% endif %}{% endfor %}">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                            <form method="POST" action="{% url 'staff_delete_package' p.id %}" class="d-inline">
+                                {% csrf_token %}
+                                <button class="btn btn-link text-danger p-0 ms-1" title="Delete Package"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center py-5 text-muted">No health packages created yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 4: HOME BANNERS ==================== -->
+    {% elif active_tab == 'banners' and perms.catalog %}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">Homepage Hero Banners ({{ all_banners.count }})</h4>
+            <p class="text-muted small mb-0">16:9 landscape banners recommended. Leave Headline/Subtitle blank for pre-designed banners.</p>
+        </div>
+        <button class="btn btn-teal btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addBannerModal"><i class="bi bi-image me-1"></i> Upload Banner</button>
+    </div>
+
+    <div class="row g-3">
+        {% for b in all_banners %}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <img src="{{ b.image.url }}" class="banner-preview mb-3" alt="{{ b.title|default:'Banner' }}">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <h6 class="fw-bold mb-0">{{ b.title|default:"Designed Banner" }}</h6>
+                    {% if b.is_active %}<span class="badge bg-success bg-opacity-10 text-success">Live</span>{% else %}<span class="badge bg-secondary">Hidden</span>{% endif %}
+                </div>
+                <p class="text-muted small mb-3 flex-grow-1">
+                    {% if b.subtitle %}{{ b.subtitle }}{% else %}Link: {{ b.button_link|default:"/book/" }}{% endif %}
+                </p>
+                <div class="d-flex justify-content-between border-top pt-2">
+                    <form method="POST" action="{% url 'staff_toggle_banner' b.id %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm">{% if b.is_active %}Hide{% else %}Activate{% endif %}</button></form>
+                    <form method="POST" action="{% url 'staff_delete_banner' b.id %}">{% csrf_token %}<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Delete</button></form>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12"><div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">No banners uploaded yet. Click "Upload Banner" to add a 16:9 slider image.</div></div>
+        {% endfor %}
+    </div>
+
+    <!-- ==================== TAB 5: STAFF & ACCESS ==================== -->
+    {% elif active_tab == 'staff' and request.user.is_superuser %}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0">Staff Management &amp; Access</h4>
+            <p class="text-muted small mb-0">Create staff accounts, set feature permissions, and reset passwords.</p>
+        </div>
+        <button class="btn btn-primary btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addStaffModal"><i class="bi bi-person-badge me-1"></i> Add Staff</button>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small" style="min-width: 720px;">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Username</th>
+                        <th>Permissions</th>
+                        <th>Reset Password</th>
+                        <th class="text-end pe-3">Remove</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in staff_members %}
+                    <tr>
+                        <td class="ps-3 fw-bold">{{ item.user.username }}</td>
+                        <td>
+                            <form method="POST" action="{% url 'staff_update_access' item.user.id %}" class="d-flex flex-wrap align-items-center gap-3">
+                                {% csrf_token %}
+                                <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" name="can_manage_bookings" id="bk{{ item.user.id }}" {% if item.access.can_manage_bookings %}checked{% endif %}><label class="form-check-label" for="bk{{ item.user.id }}">Bookings</label></div>
+                                <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" name="can_upload_reports" id="rp{{ item.user.id }}" {% if item.access.can_upload_reports %}checked{% endif %}><label class="form-check-label" for="rp{{ item.user.id }}">Reports</label></div>
+                                <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" name="can_manage_catalog" id="ct{{ item.user.id }}" {% if item.access.can_manage_catalog %}checked{% endif %}><label class="form-check-label" for="ct{{ item.user.id }}">Catalog/Banners</label></div>
+                                <button class="btn btn-outline-primary btn-sm py-0 px-2">Save</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="POST" action="{% url 'staff_reset_password' item.user.id %}" class="d-flex gap-1">
+                                {% csrf_token %}
+                                <input type="password" name="new_password" class="form-control form-control-sm" placeholder="New password" required style="width: 130px;">
+                                <button class="btn btn-outline-dark btn-sm">Update</button>
+                            </form>
+                        </td>
+                        <td class="text-end pe-3">
+                            <form method="POST" action="{% url 'staff_delete_member' item.user.id %}" class="d-inline">{% csrf_token %}<button class="btn btn-link text-danger p-0" title="Remove Staff"><i class="bi bi-trash"></i></button></form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center py-5 text-muted">No staff accounts created yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 6: LAB SETTINGS & CENTRES ==================== -->
+    {% elif active_tab == 'settings' and request.user.is_superuser %}
+    <div class="mb-3">
+        <h4 class="fw-bold mb-0">Lab Settings &amp; Centres</h4>
+        <p class="text-muted small mb-0">Update WhatsApp number, phone, hours, pin codes, and diagnostic centre addresses directly.</p>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-whatsapp text-success me-2"></i>Contact, WhatsApp &amp; General Details</h6>
+            {% if site_settings.whatsapp_url %}
+                <a href="{{ site_settings.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success btn-sm"><i class="bi bi-box-arrow-up-right me-1"></i>Test WhatsApp Link</a>
+            {% endif %}
+        </div>
+        <form method="POST" action="{% url 'staff_update_settings' %}" class="card-body">
+            {% csrf_token %}
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label small fw-semibold">Lab / Brand Name</label><input type="text" name="lab_name" value="{{ site_settings.lab_name }}" class="form-control" required></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Display Phone Number</label><input type="text" name="phone" value="{{ site_settings.phone }}" class="form-control" placeholder="+91 98765 43210"></div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">WhatsApp Number (with 91 country code)</label>
+                    <input type="text" name="whatsapp_number" value="{{ site_settings.whatsapp_number }}" class="form-control" placeholder="919876543210">
+                    <small class="text-muted">Khaali chhodne par floating WhatsApp button hide ho jayega.</small>
+                </div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">WhatsApp Default Message</label><input type="text" name="whatsapp_message" value="{{ site_settings.whatsapp_message }}" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Email Address</label><input type="email" name="email" value="{{ site_settings.email }}" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label small fw-semibold">Opening Hours</label><input type="text" name="opening_hours" value="{{ site_settings.opening_hours }}" class="form-control"></div>
+                <div class="col-12"><label class="form-label small fw-semibold">Primary Lab Address (Default fallback)</label><textarea name="primary_address" rows="2" class="form-control">{{ site_settings.primary_address }}</textarea></div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Serviceable Pin Codes for Home Collection</label>
+                    <textarea name="serviceable_pincodes" rows="2" class="form-control" placeholder="121001, 121002, 121003">{{ site_settings.serviceable_pincodes }}</textarea>
+                    <small class="text-muted">Comma se separate karke 6-digit pin codes likhein.</small>
+                </div>
+            </div>
+            <div class="mt-3 text-end"><button type="submit" class="btn btn-teal px-4 fw-semibold">Save Settings</button></div>
+        </form>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h6 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-teal me-2"></i>Diagnostic Centres &amp; Addresses ({{ all_centres.count }})</h6>
+                <small class="text-muted">Yeh centres homepage ke "Our Diagnostic Centres" section mein dikhenge.</small>
+            </div>
+            <button type="button" class="btn btn-teal btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addCentreModal"><i class="bi bi-plus-lg me-1"></i> Add Centre</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small" style="min-width: 650px;">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th class="ps-3">CENTRE NAME</th>
+                        <th>ADDRESS &amp; TIMINGS</th>
+                        <th>PHONE</th>
+                        <th>STATUS</th>
+                        <th class="text-end pe-3">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in all_centres %}
+                    <tr>
+                        <td class="ps-3">
+                            <div class="fw-bold">{{ c.name }}</div>
+                            {% if c.badge_text %}<span class="badge bg-light text-dark border">{{ c.badge_text }}</span>{% endif %}
+                        </td>
+                        <td><div>{{ c.address }}</div><small class="text-muted">{{ c.timings }}</small></td>
+                        <td>{{ c.phone|default:site_settings.phone }}</td>
+                        <td>{% if c.is_active %}<span class="badge bg-success bg-opacity-10 text-success">Live</span>{% else %}<span class="badge bg-secondary">Hidden</span>{% endif %}</td>
+                        <td class="text-end pe-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"
+                                onclick="openEditCentreModal(this)"
+                                data-id="{{ c.id }}"
+                                data-name="{{ c.name }}"
+                                data-badge="{{ c.badge_text }}"
+                                data-address="{{ c.address }}"
+                                data-timings="{{ c.timings }}"
+                                data-phone="{{ c.phone }}"
+                                data-map="{{ c.map_link }}"
+                                data-active="{{ c.is_active|yesno:'true,false' }}">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                            <form method="POST" action="{% url 'staff_delete_centre' c.id %}" class="d-inline">{% csrf_token %}<button class="btn btn-link text-danger p-0 ms-1" title="Delete Centre"><i class="bi bi-trash"></i></button></form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center py-4 text-muted">No centres added yet. Click "Add Centre" to add your branch address.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+        <i class="bi bi-shield-lock fs-2 mb-2 d-block"></i>
+        Select an available section from the sidebar menu.
+    </div>
+    {% endif %}
+</main>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- Walk-in Modal -->
+<div class="modal fade" id="walkinModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">Register Walk-in Patient</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'staff_walkin_booking' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Patient Full Name</label><input type="text" name="patient_name" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Mobile Number</label><input type="tel" name="phone" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Date</label><input type="date" name="preferred_date" value="{{ today }}" class="form-control" required></div>
+                    {% if all_packages %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Health Packages</label>
+                        <div class="border rounded p-2" style="max-height: 110px; overflow-y: auto;">
+                            {% for p in all_packages %}
+                            <div class="form-check"><input class="form-check-input" type="checkbox" name="packages" value="{{ p.id }}" id="wp{{ p.id }}"><label class="form-check-label small" for="wp{{ p.id }}">{{ p.name }} (₹{{ p.discounted_price|floatformat:0 }})</label></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <label class="form-label small fw-semibold">Select Lab Tests</label>
+                        <div class="border rounded p-2" style="max-height: 130px; overflow-y: auto;">
+                            {% for t in all_tests %}
+                            <div class="form-check"><input class="form-check-input" type="checkbox" name="tests" value="{{ t.id }}" id="wt{{ t.id }}"><label class="form-check-label small" for="wt{{ t.id }}">{{ t.name }} (₹{{ t.price|floatformat:0 }})</label></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-teal">Create Booking</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Test Modal -->
+<div class="modal fade" id="addTestModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">Add Diagnostic Test</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'staff_add_test' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Test Name *</label><input type="text" name="name" class="form-control" required></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label small fw-semibold">Category</label><select name="category" class="form-select">{% for code, label in category_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Price (₹) *</label><input type="number" name="price" class="form-control" required></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Test Image (16:9 recommended)</label><input type="file" name="image" accept="image/*" class="form-control form-control-sm"></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Preparation Notes</label><textarea name="preparation_notes" rows="2" class="form-control"></textarea></div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="home_collection_available" id="addHomeCheck" checked><label class="form-check-label small fw-semibold" for="addHomeCheck">Available for Home Collection (Untick for Lab Visit Only)</label></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="fasting_required" id="fastCheck"><label class="form-check-label small fw-semibold" for="fastCheck">Fasting Required</label></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-teal">Save Test</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Test Modal -->
+<div class="modal fade" id="editTestModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Edit Diagnostic Test</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editTestForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Test Name</label><input type="text" name="name" id="editTestName" class="form-control" required></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label small fw-semibold">Category</label><select name="category" id="editTestCategory" class="form-select">{% for code, label in category_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Price (₹)</label><input type="number" name="price" id="editTestPrice" class="form-control" required></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Change Test Image (Optional)</label><input type="file" name="image" accept="image/*" class="form-control form-control-sm"></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Preparation Notes</label><textarea name="preparation_notes" id="editTestNotes" rows="2" class="form-control"></textarea></div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="home_collection_available" id="editTestHome"><label class="form-check-label small fw-semibold" for="editTestHome">Available for Home Collection (Untick for Lab Visit Only)</label></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="fasting_required" id="editTestFasting"><label class="form-check-label small fw-semibold" for="editTestFasting">Fasting Required</label></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Update Test</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Banner Modal -->
+<div class="modal fade" id="addBannerModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">Upload Homepage Banner</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'staff_add_banner' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Banner Image (16:9 recommended) *</label><input type="file" name="image" accept="image/*" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Headline Text (Optional — leave blank for designed banner)</label><input type="text" name="title" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Subtitle (Optional)</label><input type="text" name="subtitle" class="form-control"></div>
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small fw-semibold">Button Text</label><input type="text" name="button_text" value="Book Now" class="form-control"></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Click Link</label><input type="text" name="button_link" value="/book/" class="form-control"></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-teal">Upload Banner</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Package Modal -->
+<div class="modal fade" id="addPackageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">Create Health Package</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'staff_add_package' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Package Name *</label><input type="text" name="name" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Description</label><textarea name="description" rows="2" class="form-control"></textarea></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label small fw-semibold">Original Price (₹)</label><input type="number" name="original_price" class="form-control" required></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Discounted Price (₹)</label><input type="number" name="discounted_price" class="form-control" required></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Include Lab Tests</label>
+                        <div class="border rounded p-2" style="max-height: 140px; overflow-y: auto;">
+                            {% for t in all_tests %}
+                            <div class="form-check"><input class="form-check-input" type="checkbox" name="tests" value="{{ t.id }}" id="pt{{ t.id }}"><label class="form-check-label small" for="pt{{ t.id }}">{{ t.name }} (₹{{ t.price|floatformat:0 }})</label></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="is_popular" id="popCheck"><label class="form-check-label small fw-semibold" for="popCheck">Mark as Popular</label></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-teal">Save Package</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Package Modal -->
+<div class="modal fade" id="editPackageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Edit Health Package</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editPackageForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Package Name *</label><input type="text" name="name" id="editPkgName" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Description</label><textarea name="description" id="editPkgDesc" rows="2" class="form-control"></textarea></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label small fw-semibold">Original Price (₹)</label><input type="number" name="original_price" id="editPkgOrig" class="form-control" required></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Discounted Price (₹)</label><input type="number" name="discounted_price" id="editPkgDisc" class="form-control" required></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Include Lab Tests</label>
+                        <div class="border rounded p-2" style="max-height: 140px; overflow-y: auto;">
+                            {% for t in all_tests %}
+                            <div class="form-check"><input class="form-check-input edit-pkg-test" type="checkbox" name="tests" value="{{ t.id }}" id="ept{{ t.id }}"><label class="form-check-label small" for="ept{{ t.id }}">{{ t.name }} (₹{{ t.price|floatformat:0 }})</label></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="is_popular" id="editPkgPopular"><label class="form-check-label small fw-semibold" for="editPkgPopular">Mark as Popular</label></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Update Package</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Owner-Only Modals -->
+{% if request.user.is_superuser %}
+<div class="modal fade" id="addStaffModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Create Staff Account</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'staff_add_member' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Username *</label><input type="text" name="username" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Password *</label><input type="password" name="password" class="form-control" required></div>
+                    <label class="form-label small fw-semibold d-block mb-2">Grant Feature Access:</label>
+                    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="can_manage_bookings" id="newBk" checked><label class="form-check-label small" for="newBk">Bookings &amp; Walk-in</label></div>
+                    <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="can_upload_reports" id="newRp" checked><label class="form-check-label small" for="newRp">PDF Reports</label></div>
+                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="can_manage_catalog" id="newCt"><label class="form-check-label small" for="newCt">Tests, Packages &amp; Banners</label></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Create Staff</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addCentreModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">Add Diagnostic Centre</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'staff_add_centre' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Centre Name *</label><input type="text" name="name" class="form-control" required></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label small fw-semibold">Badge Text</label><input type="text" name="badge_text" value="Open Daily" class="form-control"></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Phone (Optional)</label><input type="text" name="phone" class="form-control"></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Full Address *</label><textarea name="address" rows="2" class="form-control" required></textarea></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Timings</label><input type="text" name="timings" value="Mon – Sun: 6:30 AM – 8:30 PM" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Google Maps Link (Optional)</label><input type="url" name="map_link" class="form-control"></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" id="addCentreActive" checked><label class="form-check-label small fw-semibold" for="addCentreActive">Show on Homepage</label></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-teal">Save Centre</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editCentreModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Edit Diagnostic Centre</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="editCentreForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label small fw-semibold">Centre Name *</label><input type="text" name="name" id="editCentreName" class="form-control" required></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><label class="form-label small fw-semibold">Badge Text</label><input type="text" name="badge_text" id="editCentreBadge" class="form-control"></div>
+                        <div class="col-6"><label class="form-label small fw-semibold">Phone (Optional)</label><input type="text" name="phone" id="editCentrePhone" class="form-control"></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Full Address *</label><textarea name="address" id="editCentreAddress" rows="2" class="form-control" required></textarea></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Timings</label><input type="text" name="timings" id="editCentreTimings" class="form-control"></div>
+                    <div class="mb-3"><label class="form-label small fw-semibold">Google Maps Link (Optional)</label><input type="url" name="map_link" id="editCentreMap" class="form-control"></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" id="editCentreActive"><label class="form-check-label small fw-semibold" for="editCentreActive">Show on Homepage</label></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Update Centre</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function openEditTestModal(btn) {
+        document.getElementById('editTestForm').action = `/staff/test/edit/${btn.dataset.id}/`;
+        document.getElementById('editTestName').value = btn.dataset.name || '';
+        document.getElementById('editTestCategory').value = btn.dataset.category || 'GENERAL';
+        document.getElementById('editTestPrice').value = btn.dataset.price || '';
+        document.getElementById('editTestNotes').value = btn.dataset.notes || '';
+        document.getElementById('editTestFasting').checked = (btn.dataset.fasting === 'true');
+        document.getElementById('editTestHome').checked = (btn.dataset.home === 'true');
+        new bootstrap.Modal(document.getElementById('editTestModal')).show();
+    }
+
+    function openEditPackageModal(btn) {
+        document.getElementById('editPackageForm').action = `/staff/package/edit/${btn.dataset.id}/`;
+        document.getElementById('editPkgName').value = btn.dataset.name || '';
+        document.getElementById('editPkgDesc').value = btn.dataset.description || '';
+        document.getElementById('editPkgOrig').value = btn.dataset.original || '';
+        document.getElementById('editPkgDisc').value = btn.dataset.discounted || '';
+        document.getElementById('editPkgPopular').checked = (btn.dataset.popular === 'true');
+        const selectedIds = btn.dataset.tests ? btn.dataset.tests.split(',') : [];
+        document.querySelectorAll('.edit-pkg-test').forEach(cb => {
+            cb.checked = selectedIds.includes(cb.value);
+        });
+        new bootstrap.Modal(document.getElementById('editPackageModal')).show();
+    }
+
+    function openEditCentreModal(btn) {
+        document.getElementById('editCentreForm').action = `/staff/centre/edit/${btn.dataset.id}/`;
+        document.getElementById('editCentreName').value = btn.dataset.name || '';
+        document.getElementById('editCentreBadge').value = btn.dataset.badge || '';
+        document.getElementById('editCentreAddress').value = btn.dataset.address || '';
+        document.getElementById('editCentreTimings').value = btn.dataset.timings || '';
+        document.getElementById('editCentrePhone').value = btn.dataset.phone || '';
+        document.getElementById('editCentreMap').value = btn.dataset.map || '';
+        document.getElementById('editCentreActive').checked = (btn.dataset.active === 'true');
+        new bootstrap.Modal(document.getElementById('editCentreModal')).show();
+    }
+</script>
+</body>
+</html>

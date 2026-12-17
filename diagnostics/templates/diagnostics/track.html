@@ -1,0 +1,166 @@
+{% extends 'diagnostics/base.html' %}
+{% block title %}Track Status & Download Reports | Apex Diagnostics{% endblock %}
+
+{% block content %}
+<style>
+    .step-circle {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        margin: 0 auto 8px;
+        background: #e2e8f0;
+        color: #64748b;
+    }
+    .step-active .step-circle {
+        background: #0f766e;
+        color: #ffffff;
+        box-shadow: 0 0 0 5px rgba(15, 118, 110, 0.15);
+    }
+    .step-active .step-label {
+        color: #0f766e;
+        font-weight: 700;
+    }
+    @media print {
+        nav, footer, .top-bar, .no-print { display: none !important; }
+        .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+</style>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <!-- Search Form -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 no-print">
+                <div class="text-center mb-4">
+                    <span class="badge bg-soft-teal text-teal rounded-pill px-3 py-2 fw-semibold mb-2">
+                        <i class="bi bi-activity me-1"></i> Live Sample Tracking
+                    </span>
+                    <h3 class="fw-bold mb-1">Track Your Booking & Download Reports</h3>
+                    <p class="text-muted small mb-0">Enter your Booking ID and registered mobile number to view real-time status.</p>
+                </div>
+
+                <form method="POST" class="row g-3">
+                    {% csrf_token %}
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Booking ID</label>
+                        <input type="text" name="booking_id" class="form-control" placeholder="e.g. LAB-A1B2C3" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Registered Mobile Number</label>
+                        <input type="tel" name="phone" class="form-control" placeholder="10-digit mobile number" required>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-teal w-100 fw-semibold">Track</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Booking Result & 4-Step Tracker -->
+            {% if booking %}
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="bg-dark text-white p-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <small class="text-secondary text-uppercase fw-semibold">Booking Reference</small>
+                        <h4 class="fw-bold mb-0">{{ booking.booking_id }}</h4>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-info text-dark px-3 py-2 rounded-pill fw-semibold">
+                            {{ booking.get_status_display }}
+                        </span>
+                        <button onclick="window.print()" class="btn btn-outline-light btn-sm no-print">
+                            <i class="bi bi-printer me-1"></i> Print Receipt
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <!-- 4-Step Visual Progress Bar -->
+                    <div class="row text-center g-3 mb-4 pb-4 border-bottom">
+                        <div class="col-3 step-active">
+                            <div class="step-circle"><i class="bi bi-check-lg"></i></div>
+                            <div class="small step-label">Confirmed</div>
+                        </div>
+                        <div class="col-3 {% if booking.status == 'COLLECTED' or booking.status == 'PROCESSING' or booking.status == 'REPORT_READY' %}step-active{% endif %}">
+                            <div class="step-circle"><i class="bi bi-droplet-fill"></i></div>
+                            <div class="small step-label">Sample Collected</div>
+                        </div>
+                        <div class="col-3 {% if booking.status == 'PROCESSING' or booking.status == 'REPORT_READY' %}step-active{% endif %}">
+                            <div class="step-circle"><i class="bi bi-cpu"></i></div>
+                            <div class="small step-label">In Lab</div>
+                        </div>
+                        <div class="col-3 {% if booking.status == 'REPORT_READY' %}step-active{% endif %}">
+                            <div class="step-circle"><i class="bi bi-file-earmark-check-fill"></i></div>
+                            <div class="small step-label">Report Ready</div>
+                        </div>
+                    </div>
+
+                    <!-- Patient & Appointment Details -->
+                    <div class="row g-3 mb-4 small">
+                        <div class="col-md-6">
+                            <div class="text-muted">Patient Name</div>
+                            <div class="fw-bold fs-6">{{ booking.patient_name }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-muted">Appointment Type</div>
+                            <div class="fw-bold">{{ booking.get_collection_type_display }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-muted">Scheduled Date & Slot</div>
+                            <div class="fw-semibold">{{ booking.preferred_date }} &nbsp;|&nbsp; {{ booking.time_slot }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="text-muted">Tests Booked</div>
+                            <div class="col-md-6">
+                            <div class="text-muted">Tests & Packages Booked</div>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                {% for pkg in booking.packages.all %}
+                                    <span class="badge bg-soft-teal text-teal border">
+                                        <i class="bi bi-stars me-1"></i>{{ pkg.name }}
+                                    </span>
+                                {% endfor %}
+                                {% for t in booking.tests.all %}
+                                    <span class="badge bg-light text-dark border">{{ t.name }}</span>
+                                {% endfor %}
+                                {% if not booking.packages.all and not booking.tests.all %}
+                                    <span class="text-muted">Booked via Prescription</span>
+                                {% endif %}
+                            </div>
+                        </div>  
+                        </div>
+                    </div>
+
+                    <!-- PDF Reports Section -->
+                    <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> Digital Lab Reports</h6>
+                    {% if booking.reports.all %}
+                        <div class="list-group">
+                            {% for report in booking.reports.all %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <div class="fw-bold">{{ report.report_title }}</div>
+                                    <small class="text-muted">Uploaded on {{ report.uploaded_at|date:"d M Y, h:i A" }}</small>
+                                </div>
+                                <a href="{{ report.report_pdf.url }}" target="_blank" download class="btn btn-teal btn-sm px-3 rounded-pill fw-semibold">
+                                    <i class="bi bi-download me-1"></i> Download PDF
+                                </a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="alert alert-light border text-muted small mb-0">
+                            <i class="bi bi-clock-history me-1 text-teal"></i>
+                            Your sample is currently being processed. Verified PDF reports will appear here as soon as they are uploaded by our pathologist.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>  
+    </div>
+</div>
+{% endblock %}

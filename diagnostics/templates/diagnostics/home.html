@@ -1,0 +1,776 @@
+{% extends 'diagnostics/base.html' %}
+{% block title %}{{ site_settings.lab_name }} | Pathology Lab &amp; Home Sample Collection{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --dd-bg: #f7f9fb;
+        --dd-surface: #ffffff;
+        --dd-border: #e5eaef;
+        --dd-ink: #0f172a;
+        --dd-muted: #526071;
+        --dd-subtle: #64748b;
+        --dd-teal: #0b6b64;
+        --dd-teal-hover: #08544e;
+        --dd-teal-soft: #ecf6f5;
+        --dd-wa: #25d366;
+    }
+
+    html, body { background-color: var(--dd-bg); color: var(--dd-ink); overflow-x: hidden; }
+    .dd-section { padding: 36px 0; }
+    .dd-surface { background: var(--dd-surface); border: 1px solid var(--dd-border); border-radius: 16px; }
+    .dd-heading { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; color: var(--dd-ink); margin-bottom: 4px; }
+    .dd-subtext { font-size: 0.9rem; color: var(--dd-muted); margin-bottom: 0; }
+    .dd-price { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+    .dd-btn-primary {
+        background: var(--dd-teal); color: #fff; border: 1px solid var(--dd-teal);
+        font-weight: 600; font-size: 0.875rem; border-radius: 10px;
+        transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .dd-btn-primary:hover { background: var(--dd-teal-hover); border-color: var(--dd-teal-hover); color: #fff; }
+
+    .dd-btn-ghost {
+        background: #fff; color: var(--dd-ink); border: 1px solid var(--dd-border);
+        font-weight: 600; font-size: 0.875rem; border-radius: 10px;
+    }
+    .dd-btn-ghost:hover { border-color: #cbd5e1; background: #f8fafc; color: var(--dd-ink); }
+
+    /* ---------- Top Hero Deck (Banner + Right Panel) ---------- */
+    .dd-hero-deck { padding: 18px 0 22px; }
+
+    .dd-banner-frame {
+        border-radius: 16px; overflow: hidden; border: 1px solid var(--dd-border);
+        background: #eaf1f4; aspect-ratio: 16 / 9; width: 100%; position: relative;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    }
+    .dd-banner-frame .carousel,
+    .dd-banner-frame .carousel-inner,
+    .dd-banner-frame .carousel-item { height: 100%; }
+    .dd-banner-img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+    .dd-banner-caption {
+        position: absolute; inset: 0; z-index: 2;
+        background: linear-gradient(to top, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.2) 45%, transparent 75%);
+        display: flex; align-items: flex-end; padding: 24px 28px 34px; pointer-events: none;
+    }
+    .dd-banner-caption a { pointer-events: auto; }
+    .dd-banner-frame .carousel-control-prev,
+    .dd-banner-frame .carousel-control-next {
+        width: 34px; height: 34px; top: 50%; bottom: auto; transform: translateY(-50%); z-index: 4;
+        border-radius: 50%; background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(15, 23, 42, 0.08); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+        opacity: 0; transition: opacity 0.2s ease, background-color 0.2s ease;
+    }
+    .dd-banner-frame:hover .carousel-control-prev,
+    .dd-banner-frame:hover .carousel-control-next { opacity: 1; }
+    .dd-banner-frame .carousel-control-prev { left: 12px; }
+    .dd-banner-frame .carousel-control-next { right: 12px; }
+    .dd-banner-frame .carousel-indicators { z-index: 4; margin-bottom: 10px; gap: 5px; }
+    .dd-banner-frame .carousel-indicators [data-bs-target] {
+        width: 7px; height: 7px; border-radius: 99px; border: 0; margin: 0;
+        background-color: rgba(255, 255, 255, 0.72); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        transition: width 0.25s ease, background-color 0.2s ease;
+    }
+    .dd-banner-frame .carousel-indicators .active { width: 22px; background-color: var(--dd-teal); }
+
+    /* Fallback Hero (when no banners exist) */
+    .dd-fallback-hero {
+        height: 100%; min-height: 360px;
+        background: radial-gradient(circle at 92% 18%, rgba(11, 107, 100, 0.09) 0%, transparent 45%), linear-gradient(135deg, #fff 0%, #f4f9f8 100%);
+        border: 1px solid var(--dd-border); border-radius: 16px; padding: 36px;
+        display: flex; flex-direction: column; justify-content: center;
+    }
+    .dd-eyebrow {
+        display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.05em; color: var(--dd-teal);
+        background: var(--dd-teal-soft); padding: 5px 11px; border-radius: 99px; width: fit-content;
+    }
+
+    /* Right Utility Card (Desktop balanced panel -> Mobile 4-icon strip + slim pin bar) */
+    .dd-utility-card {
+        background: var(--dd-surface); border: 1px solid var(--dd-border); border-radius: 16px;
+        padding: 18px; height: 100%; display: flex; flex-direction: column; gap: 12px;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.03);
+    }
+    .dd-pin-block { order: 1; }
+    .dd-pin-wrap {
+        display: flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 10px;
+        overflow: hidden; background: #fff;
+    }
+    .dd-pin-wrap:focus-within { border-color: var(--dd-teal); box-shadow: 0 0 0 3px rgba(11, 107, 100, 0.12); }
+    .dd-pin-icon { padding-left: 11px; color: var(--dd-teal); font-size: 0.9rem; display: inline-flex; }
+    .dd-pin-wrap input {
+        border: 0; outline: 0; padding: 9px 10px; font-size: 0.875rem;
+        width: 100%; background: transparent; min-width: 0;
+    }
+    .dd-pin-result { font-size: 0.78rem; font-weight: 600; margin-top: 6px; }
+    .dd-pin-result:empty { display: none; }
+
+    .dd-action-grid {
+        order: 2; display: flex; flex-direction: column; gap: 8px;
+        flex: 1; padding-top: 12px; border-top: 1px solid var(--dd-border);
+    }
+    .dd-action-item {
+        flex: 1; display: flex; align-items: center; justify-content: space-between;
+        padding: 9px 12px; border: 1px solid var(--dd-border); border-radius: 12px;
+        text-decoration: none; color: var(--dd-ink); background: #fafcfd;
+        transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+    }
+    .dd-action-item:hover {
+        border-color: var(--dd-teal); background: var(--dd-teal-soft);
+        color: var(--dd-ink); transform: translateX(2px);
+    }
+    .dd-action-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .dd-action-icon {
+        width: 36px; height: 36px; border-radius: 10px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1rem; flex-shrink: 0;
+    }
+    .dd-action-title { font-weight: 600; font-size: 0.86rem; line-height: 1.2; color: var(--dd-ink); }
+    .dd-action-sub { font-size: 0.73rem; color: var(--dd-subtle); margin-top: 2px; }
+
+    .dd-utility-foot {
+        order: 3; display: flex; justify-content: space-between; align-items: center;
+        padding-top: 10px; border-top: 1px solid var(--dd-border);
+        font-size: 0.76rem; color: var(--dd-subtle);
+    }
+
+    /* ---------- Trust Strip ---------- */
+    .dd-trust-strip { background: #fff; border-top: 1px solid var(--dd-border); border-bottom: 1px solid var(--dd-border); padding: 16px 0; }
+    .dd-trust-num { font-size: 1.15rem; font-weight: 700; color: var(--dd-ink); letter-spacing: -0.02em; line-height: 1.2; }
+    .dd-trust-label { font-size: 0.76rem; color: var(--dd-subtle); }
+
+    /* ---------- Shared Card Text Helpers & Mobile Swipe Hints ---------- */
+    .dd-clamp-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .dd-mobile-swipe-hint { display: none; }
+
+    /* ---------- Packages ---------- */
+    .dd-pkg-card {
+        background: #fff; border: 1px solid var(--dd-border); border-radius: 14px;
+        padding: 18px; height: 100%; display: flex; flex-direction: column;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .dd-pkg-card:hover { border-color: #cbd5e1; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06); }
+    .dd-pkg-card.is-popular { border-top: 3px solid var(--dd-teal); }
+    .dd-pkg-list { background: #f8fafc; border: 1px solid #eef2f6; border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+
+    /* ---------- Search & Filter Chips ---------- */
+    .dd-search-box {
+        display: flex; align-items: center; background: #fff; border: 1px solid var(--dd-border);
+        border-radius: 12px; padding: 0 14px; max-width: 340px; width: 100%;
+    }
+    .dd-search-box:focus-within { border-color: var(--dd-teal); box-shadow: 0 0 0 3px rgba(11, 107, 100, 0.1); }
+    .dd-search-box input { border: 0; outline: 0; padding: 9px 10px; font-size: 0.875rem; width: 100%; background: transparent; }
+
+    .dd-chip-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .dd-chip-bar::-webkit-scrollbar { display: none; }
+    .dd-chip {
+        flex: 0 0 auto; border: 1px solid var(--dd-border); background: #fff; color: var(--dd-muted);
+        border-radius: 99px; padding: 7px 14px; font-size: 0.82rem; font-weight: 600;
+        display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.18s ease;
+    }
+    .dd-chip:hover { border-color: #cbd5e1; color: var(--dd-ink); }
+    .dd-chip.active { background: var(--dd-ink); border-color: var(--dd-ink); color: #fff; }
+
+    /* ---------- Test Cards ---------- */
+    .dd-test-card {
+        background: #fff; border: 1px solid var(--dd-border); border-radius: 14px;
+        overflow: hidden; height: 100%; display: flex; flex-direction: column;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .dd-test-card:hover { border-color: #cbd5e1; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06); }
+    .dd-test-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: center; display: block; border-bottom: 1px solid var(--dd-border); }
+
+    .dd-tag { font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; }
+    .dd-tag-teal { background: var(--dd-teal-soft); color: var(--dd-teal); }
+    .dd-tag-blue { background: #eff6ff; color: #1d4ed8; }
+    .dd-tag-amber { background: #fef3c7; color: #92400e; }
+    .dd-tag-muted { background: #f1f5f9; color: #475569; }
+
+    /* ---------- Floating WhatsApp Button ---------- */
+    .dd-wa-float {
+        position: fixed; right: 20px; bottom: 20px; z-index: 1040;
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--dd-wa); color: #fff; text-decoration: none;
+        padding: 12px 16px; border-radius: 99px; font-weight: 600; font-size: 0.875rem;
+        box-shadow: 0 8px 22px rgba(37, 211, 102, 0.35);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .dd-wa-float:hover { background: #1ebe5d; color: #fff; transform: translateY(-2px); box-shadow: 0 12px 26px rgba(37, 211, 102, 0.42); }
+    .dd-wa-float i { font-size: 1.25rem; line-height: 1; }
+
+    /* ---------- Tablet & Mobile Top Section Transformation ---------- */
+    @media (max-width: 991px) {
+        .dd-hero-deck { padding: 12px 0 16px; }
+        .dd-banner-frame { border-radius: 14px; }
+        .dd-banner-frame .carousel-control-prev,
+        .dd-banner-frame .carousel-control-next { display: none; }
+        .dd-banner-frame .carousel-indicators { margin-bottom: 6px; }
+
+        .dd-fallback-hero { padding: 22px; min-height: auto; border-radius: 14px; }
+
+        /* Drop outer heavy box on mobile/tablet so it looks like a clean app */
+        .dd-utility-card {
+            background: transparent; border: 0; box-shadow: none;
+            padding: 0; height: auto; gap: 10px;
+        }
+        .dd-action-grid {
+            order: 1; display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 8px; padding-top: 0; border-top: 0;
+        }
+        .dd-action-item {
+            flex-direction: column; justify-content: center; text-align: center;
+            padding: 10px 4px; background: #fff; border-radius: 12px; gap: 0;
+        }
+        .dd-action-item:hover { transform: none; }
+        .dd-action-left { flex-direction: column; gap: 6px; width: 100%; }
+        .dd-action-icon { width: 38px; height: 38px; border-radius: 11px; font-size: 1.05rem; }
+        .dd-action-title { font-size: 0.72rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
+        .dd-action-sub, .dd-action-chevron { display: none; }
+
+        .dd-pin-block {
+            order: 2; background: #fff; border: 1px solid var(--dd-border);
+            border-radius: 12px; padding: 8px;
+        }
+        .dd-pin-head { display: none; }
+        .dd-pin-wrap { border-color: transparent; background: #f4f7f9; border-radius: 8px; }
+        .dd-pin-wrap input { padding: 8px 9px; font-size: 0.84rem; }
+        .dd-pin-wrap .btn { padding: 7px 14px; font-size: 0.82rem; border-radius: 8px !important; }
+        .dd-utility-foot { display: none; }
+    }
+
+    /* ---------- Mobile Horizontal Swipe for Packages & Tests ---------- */
+    @media (max-width: 767px) {
+        .dd-wa-float { width: 52px; height: 52px; padding: 0; justify-content: center; right: 16px; bottom: 16px; }
+        .dd-wa-text { display: none; }
+        .dd-search-box { max-width: 100%; }
+        .dd-trust-strip { padding: 12px 0; }
+        .dd-trust-num { font-size: 1.02rem; }
+        .dd-trust-label { font-size: 0.72rem; }
+
+        #health-packages,
+        #diagnostic-tests { padding: 24px 0 26px; }
+
+        .dd-mobile-swipe-hint {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            color: var(--dd-subtle);
+            margin: -6px 0 10px;
+        }
+        .dd-mobile-swipe-hint.is-hidden { display: none !important; }
+
+        #pkgGrid,
+        #testGrid {
+            --bs-gutter-x: 0;
+            --bs-gutter-y: 0;
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-padding-left: 2px;
+            gap: 12px;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            padding: 2px 2px 10px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        #pkgGrid::-webkit-scrollbar,
+        #testGrid::-webkit-scrollbar { display: none; }
+
+        #pkgGrid > .pkg-item,
+        #testGrid > .test-item {
+            flex: 0 0 84%;
+            max-width: 310px;
+            width: auto;
+            margin-top: 0 !important;
+            padding: 0 !important;
+            scroll-snap-align: start;
+        }
+        #pkgGrid.is-single > .pkg-item,
+        #testGrid > .col-12:not(.test-item) {
+            flex: 0 0 100%;
+            max-width: 100%;
+            margin-top: 0 !important;
+            padding: 0 !important;
+        }
+
+        #pkgGrid .dd-pkg-card { padding: 15px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04); }
+        #testGrid .dd-test-card { box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
+        #testGrid .dd-test-card .p-3 { padding: 12px !important; }
+        #testGrid .dd-test-card h5 { font-size: 0.96rem !important; }
+        #testGrid .dd-test-card .dd-price { font-size: 1.05rem !important; }
+    }
+
+    @media (max-width: 576px) {
+        .dd-section { padding: 24px 0; }
+        .dd-heading { font-size: 1.22rem; }
+        .dd-subtext { font-size: 0.84rem; }
+        .dd-banner-caption { padding: 14px 14px 26px; }
+    }
+</style>
+
+<!-- 1. Hero Deck: 16:9 Banner (or Fallback Hero) + Smart Utility Panel -->
+<section class="dd-hero-deck">
+    <div class="container">
+        <div class="row g-3 align-items-stretch">
+            <div class="col-lg-8">
+                {% if banners %}
+                <div class="dd-banner-frame">
+                    <div id="heroCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-touch="true" data-bs-interval="4500">
+                        {% if banners.count > 1 %}
+                        <div class="carousel-indicators">
+                            {% for b in banners %}
+                            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ forloop.counter0 }}" class="{% if forloop.first %}active{% endif %}" aria-label="Slide {{ forloop.counter }}"></button>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="carousel-inner">
+                            {% for b in banners %}
+                            <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                                {% if b.title or b.subtitle %}
+                                    <img src="{{ b.image.url }}" class="dd-banner-img" alt="{{ b.title|default:'Diagnostics Banner' }}">
+                                    <div class="dd-banner-caption">
+                                        <div class="col-12 col-md-9 text-white">
+                                            {% if b.title %}<h2 class="fw-bold fs-4 mb-1">{{ b.title }}</h2>{% endif %}
+                                            {% if b.subtitle %}<p class="small text-white-50 mb-2">{{ b.subtitle }}</p>{% endif %}
+                                            {% if b.button_text %}
+                                            <a href="{{ b.button_link|default:'/book/' }}" class="btn btn-light btn-sm fw-semibold px-3 rounded-pill">
+                                                {{ b.button_text }} <i class="bi bi-arrow-right ms-1"></i>
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <a href="{{ b.button_link|default:'/book/' }}" class="d-block h-100 w-100">
+                                        <img src="{{ b.image.url }}" class="dd-banner-img" alt="Promotional Offer">
+                                    </a>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        {% if banners.count > 1 %}
+                        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev" aria-label="Previous"><i class="bi bi-chevron-left text-dark small"></i></button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next" aria-label="Next"><i class="bi bi-chevron-right text-dark small"></i></button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="dd-fallback-hero">
+                    <span class="dd-eyebrow mb-3"><i class="bi bi-shield-check"></i> Trusted Pathology Care</span>
+                    <h1 class="fw-bold mb-2" style="font-size: clamp(1.5rem, 3vw, 2.25rem); letter-spacing: -0.025em; line-height: 1.2;">
+                        Accurate lab tests, booked in under a minute.
+                    </h1>
+                    <p class="mb-3 mb-md-4" style="color: var(--dd-muted); max-width: 500px; font-size: 0.92rem;">
+                        Book a doorstep sample pickup or walk in at our diagnostic centre. Get verified PDF reports directly online.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2 mb-3 mb-md-4">
+                        <a href="{% url 'book_test' %}" class="btn dd-btn-primary px-4 py-2">Book Appointment</a>
+                        <a href="#health-packages" class="btn dd-btn-ghost px-4 py-2">Explore Packages</a>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 pt-3 border-top small" style="color: var(--dd-muted);">
+                        <span><i class="bi bi-check2-circle me-1" style="color: var(--dd-teal);"></i>Single-Use Kits</span>
+                        <span><i class="bi bi-check2-circle me-1" style="color: var(--dd-teal);"></i>Same-Day PDF</span>
+                        <span><i class="bi bi-check2-circle me-1" style="color: var(--dd-teal);"></i>Clear Pricing</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="col-lg-4">
+                <div class="dd-utility-card">
+                    <div class="dd-pin-block">
+                        <div class="dd-pin-head">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold" style="font-size: 0.93rem;">Check Home Collection</span>
+                                <span class="dd-tag dd-tag-teal">Free Pickup</span>
+                            </div>
+                            <p class="mb-2" style="font-size: 0.78rem; color: var(--dd-subtle);">Enter 6-digit pin code for doorstep slots.</p>
+                        </div>
+                        <div class="dd-pin-wrap">
+                            <span class="dd-pin-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                            <input type="text" id="pincodeInput" maxlength="6" inputmode="numeric" placeholder="Check pin code (e.g. 121003)">
+                            <button type="button" class="btn dd-btn-primary rounded-0 px-3" onclick="checkPincode()">Check</button>
+                        </div>
+                        <div id="pincodeResult" class="dd-pin-result"></div>
+                    </div>
+
+                    <div class="dd-action-grid">
+                        <a href="{% url 'book_test' %}" class="dd-action-item">
+                            <div class="dd-action-left">
+                                <span class="dd-action-icon" style="background: var(--dd-teal-soft); color: var(--dd-teal);"><i class="bi bi-house-heart"></i></span>
+                                <div>
+                                    <div class="dd-action-title">
+                                        <span class="d-lg-none">Home Visit</span>
+                                        <span class="d-none d-lg-inline">Book Home Collection</span>
+                                    </div>
+                                    <div class="dd-action-sub">6:30 AM – 8:00 PM slots</div>
+                                </div>
+                            </div>
+                            <i class="bi bi-chevron-right text-muted small dd-action-chevron"></i>
+                        </a>
+
+                        <a href="{% url 'book_test' %}" class="dd-action-item">
+                            <div class="dd-action-left">
+                                <span class="dd-action-icon" style="background: #eff6ff; color: #1d4ed8;"><i class="bi bi-file-earmark-medical"></i></span>
+                                <div>
+                                    <div class="dd-action-title">
+                                        <span class="d-lg-none">Upload Rx</span>
+                                        <span class="d-none d-lg-inline">Upload Prescription</span>
+                                    </div>
+                                    <div class="dd-action-sub">Share Rx photo or PDF</div>
+                                </div>
+                            </div>
+                            <i class="bi bi-chevron-right text-muted small dd-action-chevron"></i>
+                        </a>
+
+                        <a href="{% url 'track_report' %}" class="dd-action-item">
+                            <div class="dd-action-left">
+                                <span class="dd-action-icon" style="background: #ecfdf5; color: #047857;"><i class="bi bi-file-earmark-arrow-down"></i></span>
+                                <div>
+                                    <div class="dd-action-title">
+                                        <span class="d-lg-none">Reports</span>
+                                        <span class="d-none d-lg-inline">Download PDF Report</span>
+                                    </div>
+                                    <div class="dd-action-sub">Track with Booking ID</div>
+                                </div>
+                            </div>
+                            <i class="bi bi-chevron-right text-muted small dd-action-chevron"></i>
+                        </a>
+
+                        <a href="#our-centres" class="dd-action-item">
+                            <div class="dd-action-left">
+                                <span class="dd-action-icon" style="background: #fff7ed; color: #c2410c;"><i class="bi bi-hospital"></i></span>
+                                <div>
+                                    <div class="dd-action-title">
+                                        <span class="d-lg-none">Centres</span>
+                                        <span class="d-none d-lg-inline">Visit Lab Centres</span>
+                                    </div>
+                                    <div class="dd-action-sub">X-Ray, USG &amp; ECG walk-in</div>
+                                </div>
+                            </div>
+                            <i class="bi bi-chevron-right text-muted small dd-action-chevron"></i>
+                        </a>
+                    </div>
+
+                    <div class="dd-utility-foot">
+                        <span class="text-truncate pe-2"><i class="bi bi-clock me-1"></i>{{ site_settings.opening_hours }}</span>
+                        <a href="tel:{{ site_settings.clean_phone_href }}" class="fw-semibold text-decoration-none flex-shrink-0" style="color: var(--dd-teal);">Call Lab</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. Trust Metrics Strip -->
+<section class="dd-trust-strip">
+    <div class="container">
+        <div class="row g-2 g-md-3 text-center text-md-start">
+            <div class="col-6 col-md-3">
+                <div class="d-md-flex align-items-center gap-3">
+                    <i class="bi bi-people fs-4 d-none d-md-inline" style="color: var(--dd-teal);"></i>
+                    <div><div class="dd-trust-num dd-price">50,000+</div><div class="dd-trust-label">Samples processed</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="d-md-flex align-items-center gap-3">
+                    <i class="bi bi-cpu fs-4 d-none d-md-inline" style="color: var(--dd-teal);"></i>
+                    <div><div class="dd-trust-num">Automated</div><div class="dd-trust-label">Barcoded lab workflow</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="d-md-flex align-items-center gap-3">
+                    <i class="bi bi-clock-history fs-4 d-none d-md-inline" style="color: var(--dd-teal);"></i>
+                    <div><div class="dd-trust-num">~12 Hrs</div><div class="dd-trust-label">Typical PDF delivery</div></div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="d-md-flex align-items-center gap-3">
+                    <i class="bi bi-star fs-4 d-none d-md-inline" style="color: var(--dd-teal);"></i>
+                    <div><div class="dd-trust-num dd-price">4.9 / 5</div><div class="dd-trust-label">Patient feedback</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3. Preventive Health Packages (Grid on Desktop, Horizontal Swipe on Mobile) -->
+{% if packages %}
+<section class="dd-section" id="health-packages">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+            <div>
+                <h2 class="dd-heading">Preventive Health Packages</h2>
+                <p class="dd-subtext">Curated bundles for routine checkups at discounted rates.</p>
+            </div>
+            <a href="{% url 'book_test' %}" class="small fw-semibold text-decoration-none d-none d-md-inline" style="color: var(--dd-teal);">View booking form →</a>
+        </div>
+
+        {% if packages|length > 1 %}
+        <div class="dd-mobile-swipe-hint">
+            <span><i class="bi bi-arrow-left-right me-1"></i>Swipe to compare packages</span>
+            <span>{{ packages|length }} packages</span>
+        </div>
+        {% endif %}
+
+        <div class="row g-3 {% if packages|length == 1 %}is-single{% endif %}" id="pkgGrid">
+            {% for pkg in packages %}
+            <div class="col-12 col-md-6 col-lg-4 pkg-item">
+                <div class="dd-pkg-card {% if pkg.is_popular %}is-popular{% endif %}">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <h5 class="fw-bold mb-0" style="font-size: 1.02rem;">{{ pkg.name }}</h5>
+                        {% if pkg.is_popular %}<span class="dd-tag dd-tag-teal flex-shrink-0">Popular</span>{% endif %}
+                    </div>
+                    <p class="small mb-0 dd-clamp-2" style="color: var(--dd-muted);">{{ pkg.description|default:"Comprehensive preventive screening panel." }}</p>
+
+                    <div class="dd-pkg-list flex-grow-1">
+                        <div class="small fw-semibold mb-2" style="color: var(--dd-ink);">Includes {{ pkg.tests.count }} tests</div>
+                        <ul class="list-unstyled small mb-0" style="color: var(--dd-muted);">
+                            {% for t in pkg.tests.all|slice:":4" %}
+                                <li class="mb-1 text-truncate"><i class="bi bi-check2 me-1" style="color: var(--dd-teal);"></i>{{ t.name }}</li>
+                            {% endfor %}
+                            {% if pkg.tests.count > 4 %}
+                                <li class="fw-semibold mt-1" style="color: var(--dd-teal);">+ {{ pkg.tests.count|add:"-4" }} more tests</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2 mt-auto">
+                        <div>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <span class="fs-5 fw-bold dd-price">₹{{ pkg.discounted_price|floatformat:0 }}</span>
+                                <span class="small text-muted text-decoration-line-through dd-price">₹{{ pkg.original_price|floatformat:0 }}</span>
+                            </div>
+                            {% if pkg.discount_percent %}
+                                <span class="small fw-semibold" style="color: #047857; font-size: 0.74rem;">Save {{ pkg.discount_percent }}%</span>
+                            {% endif %}
+                        </div>
+                        <a href="{% url 'book_test' %}?package={{ pkg.id }}" class="btn dd-btn-primary btn-sm px-3 py-2">Book Now</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- 4. Diagnostic Tests Catalog (Grid on Desktop, Horizontal Swipe Slider on Mobile) -->
+<section class="dd-section bg-white border-top" id="diagnostic-tests">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
+            <div>
+                <h2 class="dd-heading">Diagnostic Tests</h2>
+                <p class="dd-subtext">Filter by health concern or search directly by test name.</p>
+            </div>
+            <div class="dd-search-box">
+                <i class="bi bi-search text-muted small"></i>
+                <input type="text" id="testSearch" placeholder="Search CBC, HbA1c, Thyroid, ECG...">
+            </div>
+        </div>
+
+        <div class="dd-chip-bar mb-3 mb-md-4">
+            <button type="button" class="dd-chip active" onclick="filterByCategory('ALL', this)"><i class="bi bi-grid"></i> All Tests</button>
+            <button type="button" class="dd-chip" onclick="filterByCategory('HEART', this)"><i class="bi bi-heart-pulse"></i> Heart</button>
+            <button type="button" class="dd-chip" onclick="filterByCategory('DIABETES', this)"><i class="bi bi-droplet"></i> Diabetes</button>
+            <button type="button" class="dd-chip" onclick="filterByCategory('THYROID', this)"><i class="bi bi-activity"></i> Thyroid</button>
+            <button type="button" class="dd-chip" onclick="filterByCategory('LIVER', this)"><i class="bi bi-shield-plus"></i> Liver</button>
+            <button type="button" class="dd-chip" onclick="filterByCategory('KIDNEY', this)"><i class="bi bi-capsule"></i> Kidney</button>
+            <button type="button" class="dd-chip" onclick="filterByCategory('FEVER', this)"><i class="bi bi-thermometer-half"></i> Fever</button>
+            <button type="button" class="dd-chip" onclick="filterByCategory('VITAMINS', this)"><i class="bi bi-sun"></i> Vitamins</button>
+        </div>
+
+        <div class="dd-mobile-swipe-hint" id="mobileSwipeHint">
+            <span id="swipeHintLabel"><i class="bi bi-arrow-left-right me-1"></i>Swipe to browse tests</span>
+            <span id="visibleTestCount">{{ tests|length }} tests</span>
+        </div>
+
+        <div class="row g-3" id="testGrid">
+            {% for test in tests %}
+            <div class="col-12 col-md-6 col-lg-4 test-item" data-category="{{ test.category }}">
+                <div class="dd-test-card">
+                    {% if test.image %}
+                        <img src="{{ test.image.url }}" class="dd-test-img" alt="{{ test.name }}">
+                    {% endif %}
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="dd-tag dd-tag-teal">{{ test.get_category_display }}</span>
+                            <span class="fw-bold fs-5 dd-price">₹{{ test.price|floatformat:0 }}</span>
+                        </div>
+                        <h5 class="fw-bold mb-1" style="font-size: 1rem;">{{ test.name }}</h5>
+                        <p class="small flex-grow-1 mb-3 dd-clamp-2" style="color: var(--dd-muted);">{{ test.preparation_notes|default:"Standard diagnostic test with digital PDF report." }}</p>
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            {% if test.home_collection_available %}
+                                <span class="dd-tag dd-tag-muted"><i class="bi bi-house"></i>Home Collection</span>
+                            {% else %}
+                                <span class="dd-tag dd-tag-blue"><i class="bi bi-hospital"></i>Lab Visit Only</span>
+                            {% endif %}
+                            {% if test.fasting_required %}
+                                <span class="dd-tag dd-tag-amber"><i class="bi bi-clock"></i>Fasting</span>
+                            {% else %}
+                                <span class="dd-tag dd-tag-muted">No Fasting</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top mt-auto">
+                            <span style="font-size: 0.78rem; color: var(--dd-subtle);"><i class="bi bi-file-earmark-pdf me-1"></i>Same-day PDF</span>
+                            <a href="{% url 'book_test' %}?test={{ test.id }}" class="btn dd-btn-primary btn-sm px-3">Book</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12"><div class="dd-surface text-center py-5 px-3" style="color: var(--dd-muted);">No diagnostic tests available right now. Add tests from the Staff Dashboard.</div></div>
+            {% endfor %}
+            <div class="col-12" id="noTestsMsg" style="display: none;">
+                <div class="dd-surface text-center py-4 px-3 small" style="color: var(--dd-muted);">No tests match your current search or category filter.</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 5. Dynamic Diagnostic Centres -->
+<section class="dd-section border-top" id="our-centres">
+    <div class="container">
+        <div class="mb-3">
+            <h2 class="dd-heading">Our Diagnostic Centres</h2>
+            <p class="dd-subtext">Walk in for lab-only imaging, ECG, or priority sample collection.</p>
+        </div>
+        <div class="row g-3">
+            {% for c in lab_centres %}
+            <div class="col-12 col-md-6">
+                <div class="dd-surface p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h6 class="fw-bold mb-0">{{ c.name }}</h6>
+                            {% if c.badge_text %}<span class="dd-tag dd-tag-teal flex-shrink-0">{{ c.badge_text }}</span>{% endif %}
+                        </div>
+                        <p class="small mb-1" style="color: var(--dd-muted);"><i class="bi bi-geo-alt me-1"></i>{{ c.address }}</p>
+                        <p class="small mb-3" style="color: var(--dd-subtle);"><i class="bi bi-clock me-1"></i>{{ c.timings }}</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'book_test' %}" class="btn dd-btn-primary btn-sm px-3">Book Lab Visit</a>
+                        <a href="tel:{% if c.phone %}{{ c.clean_phone_href }}{% else %}{{ site_settings.clean_phone_href }}{% endif %}" class="btn dd-btn-ghost btn-sm px-3"><i class="bi bi-telephone me-1"></i>Call Centre</a>
+                        {% if c.map_link %}
+                            <a href="{{ c.map_link }}" target="_blank" rel="noopener noreferrer" class="btn dd-btn-ghost btn-sm px-3"><i class="bi bi-map me-1"></i>Directions</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="dd-surface p-3 p-md-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div>
+                        <h6 class="fw-bold mb-1">{{ site_settings.lab_name }}</h6>
+                        <p class="small mb-1" style="color: var(--dd-muted);"><i class="bi bi-geo-alt me-1"></i>{{ site_settings.primary_address }}</p>
+                        <p class="small mb-0" style="color: var(--dd-subtle);"><i class="bi bi-clock me-1"></i>{{ site_settings.opening_hours }}</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'book_test' %}" class="btn dd-btn-primary btn-sm px-3">Book Lab Visit</a>
+                        <a href="tel:{{ site_settings.clean_phone_href }}" class="btn dd-btn-ghost btn-sm px-3"><i class="bi bi-telephone me-1"></i>Call Lab</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Floating WhatsApp Button -->
+{% if site_settings.clean_whatsapp %}
+<a href="{{ site_settings.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="dd-wa-float" aria-label="Chat on WhatsApp">
+    <i class="bi bi-whatsapp"></i>
+    <span class="dd-wa-text">WhatsApp</span>
+</a>
+{% endif %}
+
+{{ site_settings.pincode_list|json_script:"serviceable-pincodes" }}
+
+<script>
+    let activeCategory = 'ALL';
+
+    function applyFilters() {
+        const query = (document.getElementById('testSearch')?.value || '').toLowerCase().trim();
+        const items = document.querySelectorAll('.test-item');
+        const grid = document.getElementById('testGrid');
+        let visibleCount = 0;
+
+        items.forEach(card => {
+            const matchesCategory = (activeCategory === 'ALL' || card.dataset.category === activeCategory);
+            const matchesSearch = !query || card.innerText.toLowerCase().includes(query);
+            const show = matchesCategory && matchesSearch;
+            card.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+        });
+
+        const countEl = document.getElementById('visibleTestCount');
+        if (countEl) {
+            countEl.textContent = visibleCount === 1 ? '1 test' : visibleCount + ' tests';
+        }
+
+        const hint = document.getElementById('mobileSwipeHint');
+        const swipeLabel = document.getElementById('swipeHintLabel');
+        if (hint) {
+            hint.classList.toggle('is-hidden', visibleCount === 0);
+        }
+        if (swipeLabel) {
+            swipeLabel.style.visibility = visibleCount > 1 ? 'visible' : 'hidden';
+        }
+
+        const noMsg = document.getElementById('noTestsMsg');
+        if (noMsg) {
+            noMsg.style.display = (items.length > 0 && visibleCount === 0) ? 'block' : 'none';
+        }
+
+        if (grid) grid.scrollLeft = 0;
+    }
+
+    function filterByCategory(category, element) {
+        activeCategory = category;
+        document.querySelectorAll('.dd-chip').forEach(c => c.classList.remove('active'));
+        element.classList.add('active');
+        applyFilters();
+    }
+
+    const searchInput = document.getElementById('testSearch');
+    if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+    const pincodeInput = document.getElementById('pincodeInput');
+    if (pincodeInput) {
+        pincodeInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                checkPincode();
+            }
+        });
+    }
+
+    function checkPincode() {
+        const pin = document.getElementById('pincodeInput').value.trim();
+        const result = document.getElementById('pincodeResult');
+        const pinEl = document.getElementById('serviceable-pincodes');
+        const serviceable = pinEl ? JSON.parse(pinEl.textContent) : [];
+
+        if (!/^\d{6}$/.test(pin)) {
+            result.innerHTML = '<span style="color: #dc2626;">Enter a valid 6-digit pin code.</span>';
+            return;
+        }
+        if (serviceable.includes(pin)) {
+            result.innerHTML = '<span style="color: #047857;"><i class="bi bi-check-circle-fill me-1"></i>Home collection available in ' + pin + '.</span>';
+        } else {
+            result.innerHTML = '<span style="color: #b45309;"><i class="bi bi-info-circle-fill me-1"></i>Home slots limited here. Lab Visit available.</span>';
+        }
+    }
+
+    applyFilters();
+</script>
+{% endblock %}

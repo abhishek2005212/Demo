@@ -1,0 +1,355 @@
+{% extends 'diagnostics/base.html' %}
+{% block title %}Book Appointment | Apex Diagnostics{% endblock %}
+
+{% block content %}
+<style>
+    .booking-hero {
+        background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+        color: #ffffff;
+    }
+    .step-badge {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background-color: #f0fdfa;
+        color: #0f766e;
+        font-weight: 700;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1.5px solid #0f766e;
+    }
+    .type-card {
+        cursor: pointer;
+        border: 2px solid #e2e8f0;
+        transition: all 0.2s ease;
+        background: #ffffff;
+    }
+    .type-card:hover {
+        border-color: #99f6e4;
+    }
+    .type-card.active {
+        border-color: #0f766e;
+        background-color: #f0fdfa;
+        box-shadow: 0 6px 16px rgba(15, 118, 110, 0.1);
+    }
+    .upload-box {
+        border: 2px dashed #cbd5e1;
+        background: #f8fafc;
+        transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .upload-box:hover {
+        border-color: #0f766e;
+        background: #f0fdfa;
+    }
+    .test-scroll-box {
+        max-height: 240px;
+        overflow-y: auto;
+    }
+    .form-check-input:checked {
+        background-color: #0f766e;
+        border-color: #0f766e;
+    }
+</style>
+
+<!-- Top Banner -->
+<section class="booking-hero py-4">
+    <div class="container py-2">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2 mb-2 fw-semibold">
+                    <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Instant Confirmation
+                </span>
+                <h2 class="fw-bold mb-1">Schedule Your Diagnostic Appointment</h2>
+                <p class="mb-0 text-white-50">Book doorstep sample collection or a zero-wait lab visit in under 60 seconds.</p>
+            </div>
+            <div class="d-flex gap-3 small">
+                <div class="bg-white bg-opacity-10 rounded-3 px-3 py-2">
+                    <i class="bi bi-shield-check text-warning me-1"></i> NABL Certified
+                </div>
+                <div class="bg-white bg-opacity-10 rounded-3 px-3 py-2">
+                    <i class="bi bi-file-earmark-pdf text-info me-1"></i> Same-Day PDF Reports
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Main Booking Form -->
+<div class="container py-5">
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row g-4">
+
+            <!-- Left Column: Steps 1 to 3 -->
+            <div class="col-lg-8">
+
+                <!-- Step 1: Appointment Type -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                        <span class="step-badge">1</span> Select Appointment Type
+                    </h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="card type-card active rounded-4 p-3 h-100" id="cardHome" onclick="selectType('HOME')">
+                                <input type="radio" name="collection_type" value="HOME" class="d-none" checked>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-soft-teal text-teal p-3 rounded-3 fs-3">
+                                        <i class="bi bi-house-heart-fill"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Home Sample Collection</div>
+                                        <small class="text-muted">Certified phlebotomist visits your doorstep</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="card type-card rounded-4 p-3 h-100" id="cardLab" onclick="selectType('LAB')">
+                                <input type="radio" name="collection_type" value="LAB" class="d-none">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-3 fs-3">
+                                        <i class="bi bi-hospital-fill"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Lab Visit Appointment</div>
+                                        <small class="text-muted">Priority check-in at our diagnostic centre</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Patient & Schedule Details -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                        <span class="step-badge">2</span> Patient & Schedule Details
+                    </h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Patient Full Name *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-person text-muted"></i></span>
+                                <input type="text" name="patient_name" class="form-control" placeholder="e.g. Rahul Sharma" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Mobile Number *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-telephone text-muted"></i></span>
+                                <input type="tel" name="phone" class="form-control" placeholder="10-digit mobile number" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Preferred Date *</label>
+                            <input type="date" name="preferred_date" value="{{ today }}" min="{{ today }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Preferred Time Slot *</label>
+                            <select name="time_slot" class="form-select" required>
+                                <option value="07:00 AM - 09:00 AM">07:00 AM – 09:00 AM (Morning Fasting)</option>
+                                <option value="09:00 AM - 11:00 AM">09:00 AM – 11:00 AM</option>
+                                <option value="11:00 AM - 02:00 PM">11:00 AM – 02:00 PM</option>
+                                <option value="04:00 PM - 07:00 PM">04:00 PM – 07:00 PM (Evening)</option>
+                            </select>
+                        </div>
+                        <div class="col-12" id="addressBox">
+                            <label class="form-label small fw-semibold">Home Collection Address *</label>
+                            <textarea name="address" id="addressInput" rows="2" class="form-control" placeholder="House/Flat No., Street, Sector, Landmark, City" required></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Health Packages, Individual Tests & Prescription -->
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                        <span class="step-badge">3</span> Choose Tests, Packages or Prescription
+                    </h5>
+
+                    <!-- Discounted Health Packages -->
+                    {% if packages %}
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-teal mb-2">
+                            <i class="bi bi-stars me-1"></i> Preventive Health Packages (Best Value)
+                        </label>
+                        <div class="border rounded-4 p-3 bg-soft-teal">
+                            {% for pkg in packages %}
+                            <div class="form-check py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                                <input class="form-check-input test-checkbox" type="checkbox" name="packages" value="{{ pkg.id }}"
+                                       data-price="{{ pkg.discounted_price }}" data-name="{{ pkg.name }}" id="pkg{{ pkg.id }}"
+                                       {% if preselected_package == pkg.id|stringformat:"s" %}checked{% endif %}>
+                                <label class="form-check-label d-flex justify-content-between align-items-center w-100" for="pkg{{ pkg.id }}">
+                                    <div>
+                                        <span class="fw-bold text-dark">{{ pkg.name }}</span>
+                                        <span class="badge bg-white text-teal border ms-1">{{ pkg.tests.count }} Tests</span>
+                                        {% if pkg.discount_percent %}
+                                            <span class="badge bg-success bg-opacity-10 text-success ms-1">{{ pkg.discount_percent }}% OFF</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-end">
+                                        <small class="text-muted text-decoration-line-through me-1">₹{{ pkg.original_price|floatformat:0 }}</small>
+                                        <strong class="text-teal">₹{{ pkg.discounted_price|floatformat:0 }}</strong>
+                                    </div>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Individual Lab Tests with Inline Search -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <label class="form-label small fw-bold text-dark mb-0">
+                                <i class="bi bi-droplet-half text-teal me-1"></i> Individual Diagnostic Tests
+                            </label>
+                            <input type="text" id="inlineTestFilter" class="form-control form-control-sm" placeholder="Filter tests..." style="max-width: 220px;">
+                        </div>
+
+                        <div class="border rounded-4 p-3 bg-light test-scroll-box">
+                            {% for test in tests %}
+                            <div class="form-check py-2 border-bottom test-row">
+                                <input class="form-check-input test-checkbox" type="checkbox" name="tests" value="{{ test.id }}"
+                                       data-price="{{ test.price }}" data-name="{{ test.name }}" id="t{{ test.id }}">
+                                <label class="form-check-label d-flex justify-content-between align-items-center w-100" for="t{{ test.id }}">
+                                    <span>
+                                        <span class="fw-semibold text-dark">{{ test.name }}</span>
+                                        {% if test.fasting_required %}
+                                            <span class="badge bg-warning text-dark ms-1">Fasting</span>
+                                        {% endif %}
+                                    </span>
+                                    <span class="fw-bold text-teal">₹{{ test.price|floatformat:0 }}</span>
+                                </label>
+                            </div>
+                            {% empty %}
+                            <small class="text-muted">No individual tests available right now.</small>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Prescription Upload Box -->
+                    <div>
+                        <label class="form-label small fw-bold text-dark mb-2">
+                            <i class="bi bi-file-earmark-medical text-teal me-1"></i> Have a Doctor's Prescription? (Optional)
+                        </label>
+                        <div class="upload-box rounded-4 p-3 text-center">
+                            <input type="file" name="prescription" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm mb-2">
+                            <small class="text-muted">Upload PDF, JPG, or PNG. You can skip selecting tests if you upload a prescription.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Sticky Booking Summary -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 90px;">
+                    <h5 class="fw-bold border-bottom pb-3 mb-3">Booking Summary</h5>
+
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Appointment Type</span>
+                        <span class="fw-bold text-teal" id="summaryType">Home Collection</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Items Selected</span>
+                        <span class="fw-bold" id="summaryCount">0</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3 small">
+                        <span class="text-muted">Sample Collection Fee</span>
+                        <span class="badge bg-success bg-opacity-10 text-success fw-semibold">FREE</span>
+                    </div>
+
+                    <!-- Selected Items Preview -->
+                    <div id="selectedItemsList" class="bg-light rounded-3 p-2 mb-3 small text-muted" style="display: none;"></div>
+
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="fw-bold fs-5">Estimated Total</span>
+                        <span class="fw-bold fs-3 text-teal">₹<span id="summaryTotal">0</span></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-teal btn-lg w-100 rounded-3 fw-semibold shadow-sm">
+                        Confirm Appointment <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+
+                    <div class="mt-3 pt-3 border-top text-muted small">
+                        <div class="mb-1"><i class="bi bi-check-circle-fill text-teal me-1"></i> Pay online or at sample collection</div>
+                        <div><i class="bi bi-check-circle-fill text-teal me-1"></i> Free rescheduling before sample pickup</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<script>
+    function selectType(type) {
+        const cardHome = document.getElementById('cardHome');
+        const cardLab = document.getElementById('cardLab');
+        const addressBox = document.getElementById('addressBox');
+        const addressInput = document.getElementById('addressInput');
+        const summaryType = document.getElementById('summaryType');
+
+        if (type === 'HOME') {
+            cardHome.classList.add('active');
+            cardLab.classList.remove('active');
+            addressBox.style.display = 'block';
+            addressInput.required = true;
+            summaryType.textContent = 'Home Collection';
+        } else {
+            cardLab.classList.add('active');
+            cardHome.classList.remove('active');
+            addressBox.style.display = 'none';
+            addressInput.required = false;
+            summaryType.textContent = 'Lab Visit';
+        }
+    }
+
+    // Live Price & Selected Items Summary
+    const checkboxes = document.querySelectorAll('.test-checkbox');
+    const selectedListBox = document.getElementById('selectedItemsList');
+
+    function updateSummary() {
+        let total = 0, count = 0;
+        let itemsHtml = '';
+
+        checkboxes.forEach(item => {
+            if (item.checked) {
+                const price = parseFloat(item.dataset.price);
+                total += price;
+                count++;
+                itemsHtml += `<div class="d-flex justify-content-between py-1">
+                    <span class="text-truncate pe-2">• ${item.dataset.name}</span>
+                    <span class="fw-semibold text-dark">₹${price.toFixed(0)}</span>
+                </div>`;
+            }
+        });
+
+        document.getElementById('summaryCount').textContent = count;
+        document.getElementById('summaryTotal').textContent = total.toFixed(0);
+
+        if (count > 0) {
+            selectedListBox.innerHTML = itemsHtml;
+            selectedListBox.style.display = 'block';
+        } else {
+            selectedListBox.style.display = 'none';
+        }
+    }
+
+    checkboxes.forEach(cb => cb.addEventListener('change', updateSummary));
+    updateSummary();
+
+    // Inline Test Search Filter
+    const filterInput = document.getElementById('inlineTestFilter');
+    if (filterInput) {
+        filterInput.addEventListener('input', function () {
+            const q = this.value.toLowerCase();
+            document.querySelectorAll('.test-row').forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+    }
+</script>
+{% endblock %}
