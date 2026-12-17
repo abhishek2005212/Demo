@@ -388,10 +388,116 @@
             .dd-nav-cta { padding: 6px 10px; font-size: 0.78rem; }
             .dd-menu-btn { width: 34px; height: 34px; font-size: 1.15rem; }
         }
+        /* ---------- Branded ECG Page Loader ---------- */
+        #ddPageLoader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background-color: var(--dd-bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        #ddPageLoader.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .dd-loader-badge {
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            background: #ffffff;
+            border: 1px solid var(--dd-border);
+            color: var(--dd-teal);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 28px rgba(11, 107, 100, 0.12);
+            position: relative;
+        }
+        .dd-loader-badge::after {
+            content: "";
+            position: absolute;
+            inset: -6px;
+            border-radius: 22px;
+            border: 2px solid rgba(11, 107, 100, 0.28);
+            animation: ddLoaderRing 1.5s ease-out infinite;
+        }
+        .dd-pulse-line {
+            stroke-dasharray: 34;
+            stroke-dashoffset: 34;
+            animation: ddEcgDraw 1.5s ease-in-out infinite;
+        }
+        .dd-loader-name {
+            font-weight: 700;
+            font-size: 0.96rem;
+            color: var(--dd-ink);
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            text-align: center;
+        }
+        .dd-loader-bar {
+            width: 112px;
+            height: 3px;
+            border-radius: 99px;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+        .dd-loader-bar span {
+            display: block;
+            width: 45%;
+            height: 100%;
+            border-radius: 99px;
+            background: var(--dd-teal);
+            animation: ddLoaderSlide 1.1s ease-in-out infinite;
+        }
+        @keyframes ddEcgDraw {
+            0% { stroke-dashoffset: 34; opacity: 0.35; }
+            50% { stroke-dashoffset: 0; opacity: 1; }
+            100% { stroke-dashoffset: -34; opacity: 0.35; }
+        }
+        @keyframes ddLoaderRing {
+            0% { transform: scale(0.94); opacity: 0.65; }
+            100% { transform: scale(1.18); opacity: 0; }
+        }
+        @keyframes ddLoaderSlide {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(240%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .dd-loader-badge::after,
+            .dd-pulse-line,
+            .dd-loader-bar span {
+                animation: none;
+            }
+            .dd-pulse-line {
+                stroke-dasharray: none;
+                stroke-dashoffset: 0;
+            }
+        }
     </style>
+    <noscript><style>#ddPageLoader { display: none !important; }</style></noscript>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+
+    <!-- Branded Page Preloader -->
+    <div id="ddPageLoader" role="status" aria-live="polite" aria-label="Loading page">
+        <div class="dd-loader-badge" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v18M3 12h18" opacity="0.18"/>
+                <path class="dd-pulse-line" d="M3 12h4l2.5-5 4 10 2.5-5H21"/>
+            </svg>
+        </div>
+        <div class="dd-loader-name">{{ site_settings.lab_name }}</div>
+        <div class="dd-loader-bar" aria-hidden="true"><span></span></div>
+    </div>
 
     <!-- Desktop Slim Contact Topbar -->
     <div class="dd-topbar d-none d-lg-block py-2">
@@ -665,6 +771,30 @@
             });
         });
     </script>
+<script>
+        (function () {
+            const loader = document.getElementById('ddPageLoader');
+            if (!loader) return;
+
+            function hideLoader() {
+                loader.classList.add('is-hidden');
+            }
+
+            if (document.readyState === 'complete') {
+                hideLoader();
+            } else {
+                window.addEventListener('load', hideLoader, { once: true });
+                // Safety fallback: koi external font/CDN slow ho toh 3 sec baad auto hide
+                setTimeout(hideLoader, 3000);
+            }
+
+            // Browser Back button dabane par loader stuck na rahe
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) hideLoader();
+            });
+        })();
+    </script>
+
     {% block extra_js %}{% endblock %}
 </body>
 </html>
