@@ -1,166 +1,581 @@
 {% extends 'diagnostics/base.html' %}
-{% block title %}Track Status & Download Reports | Apex Diagnostics{% endblock %}
+{% block title %}Track Report | {{ site_settings.lab_name }}{% endblock %}
 
 {% block content %}
 <style>
-    .step-circle {
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
+    .dd-page-head {
+        background: #ffffff;
+        border-bottom: 1px solid var(--dd-border, #dfe6ea);
+        padding: 20px 0;
+    }
+    .dd-breadcrumb {
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-weight: 700;
-        margin: 0 auto 8px;
-        background: #e2e8f0;
-        color: #64748b;
+        gap: 6px;
+        font-size: 0.74rem;
+        color: var(--dd-subtle, #64748b);
+        margin-bottom: 6px;
     }
-    .step-active .step-circle {
-        background: #0f766e;
+    .dd-breadcrumb a {
+        color: var(--dd-muted, #4e5d6b);
+        text-decoration: none;
+    }
+    .dd-breadcrumb a:hover { color: var(--dd-teal, #0b6b64); }
+    .dd-page-kicker {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--dd-teal, #0b6b64);
+        margin-bottom: 3px;
+    }
+    .dd-page-title {
+        font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--dd-ink, #0f172a);
+        margin-bottom: 2px;
+        line-height: 1.2;
+    }
+    .dd-page-sub {
+        font-size: var(--fs-body, 0.84rem);
+        color: var(--dd-muted, #4e5d6b);
+        margin-bottom: 0;
+    }
+
+    .dd-track-wrap { padding: 26px 0 42px; }
+    .dd-track-shell {
+        max-width: 780px;
+        margin: 0 auto;
+    }
+
+    /* Lookup Card */
+    .dd-lookup-card {
+        background: var(--dd-surface, #ffffff);
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: var(--radius-lg, 12px);
+        padding: 20px;
+        box-shadow: 0 4px 16px rgba(12, 34, 40, 0.04);
+    }
+    .dd-label {
+        display: block;
+        font-size: 0.77rem;
+        font-weight: 600;
+        color: var(--dd-ink, #0f172a);
+        margin-bottom: 5px;
+    }
+    .dd-req { color: #b91c1c; }
+    .dd-input {
+        width: 100%;
+        height: 42px;
+        border: 1px solid #cfd9df;
+        border-radius: var(--radius-md, 9px);
+        padding: 0 12px;
+        font-size: 0.86rem;
+        color: var(--dd-ink, #0f172a);
+        background: #ffffff;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .dd-input:focus {
+        border-color: var(--dd-teal, #0b6b64);
+        box-shadow: 0 0 0 3px rgba(11, 107, 100, 0.1);
+    }
+    .dd-id-input {
+        text-transform: uppercase;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.03em;
+        font-weight: 600;
+    }
+    .dd-track-btn {
+        height: 42px;
+        width: 100%;
+        border: 0;
+        border-radius: var(--radius-md, 9px);
+        background: var(--dd-nav-bg, #0c2228);
         color: #ffffff;
-        box-shadow: 0 0 0 5px rgba(15, 118, 110, 0.15);
-    }
-    .step-active .step-label {
-        color: #0f766e;
+        font-size: 0.85rem;
         font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        cursor: pointer;
+        transition: background-color 0.16s ease;
+        white-space: nowrap;
     }
-    @media print {
-        nav, footer, .top-bar, .no-print { display: none !important; }
-        .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    .dd-track-btn:hover { background: var(--dd-teal, #0b6b64); }
+
+    /* Result Card */
+    .dd-result-card {
+        background: var(--dd-surface, #ffffff);
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: var(--radius-lg, 12px);
+        overflow: hidden;
+        margin-top: 18px;
+    }
+    .dd-result-head {
+        background: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
+        padding: 16px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+    .dd-bid-label {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: rgba(226, 232, 240, 0.68);
+        display: block;
+    }
+    .dd-bid-val {
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        font-variant-numeric: tabular-nums;
+    }
+    .dd-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 6px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .dd-status-pill.is-ready {
+        background: #0b6b64;
+        border-color: #2d9c92;
+    }
+    .dd-status-pill.is-cancelled {
+        background: #7f1d1d;
+        border-color: #b91c1c;
+    }
+    .dd-result-body { padding: 20px; }
+
+    /* 4-Step Progress Tracker */
+    .dd-stepper {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        padding-bottom: 18px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid var(--dd-border, #dfe6ea);
+    }
+    .dd-step { text-align: center; padding-top: 2px; }
+    .dd-step-bar {
+        height: 4px;
+        border-radius: 99px;
+        background: #e2e8ed;
+        margin-bottom: 8px;
+        transition: background-color 0.2s ease;
+    }
+    .dd-step-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--dd-subtle, #64748b);
+        line-height: 1.25;
+    }
+    .dd-step.is-done .dd-step-bar { background: var(--dd-teal, #0b6b64); }
+    .dd-step.is-done .dd-step-label { color: var(--dd-ink, #0f172a); }
+    .dd-step.is-current .dd-step-bar { background: var(--dd-nav-bg, #0c2228); }
+    .dd-step.is-current .dd-step-label { color: var(--dd-nav-bg, #0c2228); font-weight: 700; }
+
+    /* Details Grid */
+    .dd-detail-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .dd-detail-item {
+        background: #f7f9fa;
+        border: 1px solid #e9eef1;
+        border-radius: var(--radius-md, 9px);
+        padding: 11px 13px;
+    }
+    .dd-detail-key {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--dd-subtle, #64748b);
+        margin-bottom: 2px;
+    }
+    .dd-detail-val {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--dd-ink, #0f172a);
+        line-height: 1.35;
+        word-break: break-word;
+    }
+
+    /* Booked Tests & Packages Chips */
+    .dd-items-box {
+        margin-top: 14px;
+        padding: 13px 14px;
+        border-radius: var(--radius-md, 9px);
+        border: 1px solid #e9eef1;
+        background: #fafcfd;
+    }
+    .dd-chip-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+    }
+    .dd-item-chip {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 9px;
+        border-radius: 6px;
+        background: #ffffff;
+        border: 1px solid var(--dd-border, #dfe6ea);
+        color: var(--dd-ink, #0f172a);
+    }
+    .dd-item-chip.is-pkg {
+        background: var(--dd-teal-soft, #ebf4f3);
+        border-color: #c6e2de;
+        color: var(--dd-teal, #0b6b64);
+    }
+
+    /* Reports Section */
+    .dd-reports-wrap {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .dd-report-box {
+        padding: 14px 16px;
+        border-radius: var(--radius-md, 9px);
+        border: 1px solid var(--dd-border, #dfe6ea);
+        background: #f7f9fa;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+    .dd-report-box.is-ready {
+        background: var(--dd-teal-soft, #ebf4f3);
+        border-color: #b7dbd7;
+    }
+    .dd-dl-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 38px;
+        padding: 0 16px;
+        border-radius: var(--radius-md, 9px);
+        background: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.16s ease;
+    }
+    .dd-dl-btn:hover { background: var(--dd-teal, #0b6b64); color: #ffffff; }
+
+    /* Guide Cards */
+    .dd-guide-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 18px;
+    }
+    .dd-guide-card {
+        background: var(--dd-surface, #ffffff);
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: var(--radius-md, 9px);
+        padding: 15px;
+    }
+    .dd-guide-num {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--dd-teal, #0b6b64);
+        letter-spacing: 0.08em;
+        margin-bottom: 5px;
+        font-variant-numeric: tabular-nums;
+    }
+    .dd-guide-title {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--dd-ink, #0f172a);
+        margin-bottom: 3px;
+    }
+    .dd-guide-sub {
+        font-size: 0.77rem;
+        color: var(--dd-muted, #4e5d6b);
+        margin-bottom: 0;
+        line-height: 1.4;
+    }
+
+    .dd-bottom-link {
+        margin-top: 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        font-size: 0.81rem;
+        color: var(--dd-muted, #4e5d6b);
+    }
+    .dd-bottom-link a {
+        color: var(--dd-teal, #0b6b64);
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .dd-bottom-link a:hover { text-decoration: underline; }
+
+    @media (max-width: 767px) {
+        .dd-page-head { padding: 14px 0; }
+        .dd-track-wrap { padding: 16px 0 28px; }
+        .dd-lookup-card { padding: 15px; }
+        .dd-result-head { padding: 14px 15px; }
+        .dd-result-body { padding: 15px; }
+        .dd-stepper { gap: 5px; }
+        .dd-step-label { font-size: 0.67rem; }
+        .dd-detail-grid { grid-template-columns: 1fr; gap: 9px; }
+        .dd-guide-grid { grid-template-columns: 1fr; gap: 9px; }
+        .dd-dl-btn { width: 100%; }
     }
 </style>
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
+<!-- Compact Corporate Header Strip -->
+<section class="dd-page-head">
+    <div class="container">
+        <div class="dd-breadcrumb">
+            <a href="{% url 'home' %}">Home</a>
+            <i class="bi bi-chevron-right" style="font-size: 0.65rem;"></i>
+            <span>Track Report</span>
+        </div>
+        <span class="dd-page-kicker">Report Portal</span>
+        <h1 class="dd-page-title">Track Status &amp; Download PDF</h1>
+        <p class="dd-page-sub">Enter your Booking ID and registered phone number to view status and download reports.</p>
+    </div>
+</section>
 
-            <!-- Search Form -->
-            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 no-print">
-                <div class="text-center mb-4">
-                    <span class="badge bg-soft-teal text-teal rounded-pill px-3 py-2 fw-semibold mb-2">
-                        <i class="bi bi-activity me-1"></i> Live Sample Tracking
-                    </span>
-                    <h3 class="fw-bold mb-1">Track Your Booking & Download Reports</h3>
-                    <p class="text-muted small mb-0">Enter your Booking ID and registered mobile number to view real-time status.</p>
-                </div>
+<section class="dd-track-wrap">
+    <div class="container">
+        <div class="dd-track-shell">
 
-                <form method="POST" class="row g-3">
+            <!-- Lookup Form Card (Matched to views.py POST + CSRF + required phone) -->
+            <div class="dd-lookup-card">
+                <form method="post" action="{% url 'track_report' %}" id="trackForm">
                     {% csrf_token %}
-                    <div class="col-md-5">
-                        <label class="form-label small fw-semibold">Booking ID</label>
-                        <input type="text" name="booking_id" class="form-control" placeholder="e.g. LAB-A1B2C3" required>
-                    </div>
-                    <div class="col-md-5">
-                        <label class="form-label small fw-semibold">Registered Mobile Number</label>
-                        <input type="tel" name="phone" class="form-control" placeholder="10-digit mobile number" required>
-                    </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button type="submit" class="btn btn-teal w-100 fw-semibold">Track</button>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-sm-5">
+                            <label class="dd-label" for="booking_id">Booking ID <span class="dd-req">*</span></label>
+                            <input type="text"
+                                   class="dd-input dd-id-input"
+                                   id="booking_id"
+                                   name="booking_id"
+                                   value="{{ request.POST.booking_id|default:'' }}"
+                                   placeholder="e.g. LAB-1042"
+                                   required>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <label class="dd-label" for="track_phone">Mobile Number <span class="dd-req">*</span></label>
+                            <input type="tel"
+                                   class="dd-input"
+                                   id="track_phone"
+                                   name="phone"
+                                   inputmode="tel"
+                                   maxlength="15"
+                                   value="{{ request.POST.phone|default:'' }}"
+                                   placeholder="Registered phone"
+                                   required>
+                        </div>
+                        <div class="col-12 col-sm-3">
+                            <button type="submit" class="dd-track-btn">
+                                <i class="bi bi-search"></i>
+                                <span>Check Status</span>
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
 
-            <!-- Booking Result & 4-Step Tracker -->
             {% if booking %}
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                <div class="bg-dark text-white p-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            {% with reports=booking.reports.all tests=booking.tests.all packages=booking.packages.all %}
+            <!-- Live Booking Result Card -->
+            <div class="dd-result-card">
+                <div class="dd-result-head">
                     <div>
-                        <small class="text-secondary text-uppercase fw-semibold">Booking Reference</small>
-                        <h4 class="fw-bold mb-0">{{ booking.booking_id }}</h4>
+                        <span class="dd-bid-label">Booking ID</span>
+                        <span class="dd-bid-val">{{ booking.booking_id }}</span>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-info text-dark px-3 py-2 rounded-pill fw-semibold">
-                            {{ booking.get_status_display }}
-                        </span>
-                        <button onclick="window.print()" class="btn btn-outline-light btn-sm no-print">
-                            <i class="bi bi-printer me-1"></i> Print Receipt
-                        </button>
-                    </div>
+                    <span class="dd-status-pill" id="statusBadge" data-status="{{ booking.status }}">
+                        <i class="bi bi-circle-fill" style="font-size: 0.48rem;"></i>
+                        <span>{{ booking.get_status_display|default:booking.status }}</span>
+                    </span>
                 </div>
 
-                <div class="card-body p-4">
-                    <!-- 4-Step Visual Progress Bar -->
-                    <div class="row text-center g-3 mb-4 pb-4 border-bottom">
-                        <div class="col-3 step-active">
-                            <div class="step-circle"><i class="bi bi-check-lg"></i></div>
-                            <div class="small step-label">Confirmed</div>
+                <div class="dd-result-body">
+                    <!-- 4-Step Progress Tracker -->
+                    <div class="dd-stepper"
+                         id="reportStepper"
+                         data-status="{{ booking.status }}"
+                         data-has-report="{% if reports %}1{% else %}0{% endif %}">
+                        <div class="dd-step is-current" data-step="1">
+                            <div class="dd-step-bar"></div>
+                            <div class="dd-step-label">Booked</div>
                         </div>
-                        <div class="col-3 {% if booking.status == 'COLLECTED' or booking.status == 'PROCESSING' or booking.status == 'REPORT_READY' %}step-active{% endif %}">
-                            <div class="step-circle"><i class="bi bi-droplet-fill"></i></div>
-                            <div class="small step-label">Sample Collected</div>
+                        <div class="dd-step" data-step="2">
+                            <div class="dd-step-bar"></div>
+                            <div class="dd-step-label">Collected</div>
                         </div>
-                        <div class="col-3 {% if booking.status == 'PROCESSING' or booking.status == 'REPORT_READY' %}step-active{% endif %}">
-                            <div class="step-circle"><i class="bi bi-cpu"></i></div>
-                            <div class="small step-label">In Lab</div>
+                        <div class="dd-step" data-step="3">
+                            <div class="dd-step-bar"></div>
+                            <div class="dd-step-label">Processing</div>
                         </div>
-                        <div class="col-3 {% if booking.status == 'REPORT_READY' %}step-active{% endif %}">
-                            <div class="step-circle"><i class="bi bi-file-earmark-check-fill"></i></div>
-                            <div class="small step-label">Report Ready</div>
+                        <div class="dd-step" data-step="4">
+                            <div class="dd-step-bar"></div>
+                            <div class="dd-step-label">Report Ready</div>
                         </div>
                     </div>
 
                     <!-- Patient & Appointment Details -->
-                    <div class="row g-3 mb-4 small">
-                        <div class="col-md-6">
-                            <div class="text-muted">Patient Name</div>
-                            <div class="fw-bold fs-6">{{ booking.patient_name }}</div>
+                    <div class="dd-detail-grid">
+                        <div class="dd-detail-item">
+                            <div class="dd-detail-key">Patient</div>
+                            <div class="dd-detail-val">{{ booking.patient_name|default:"—" }}</div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="text-muted">Appointment Type</div>
-                            <div class="fw-bold">{{ booking.get_collection_type_display }}</div>
+                        <div class="dd-detail-item">
+                            <div class="dd-detail-key">Collection Mode</div>
+                            <div class="dd-detail-val">{{ booking.get_collection_type_display|default:booking.collection_type|default:"—" }}</div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="text-muted">Scheduled Date & Slot</div>
-                            <div class="fw-semibold">{{ booking.preferred_date }} &nbsp;|&nbsp; {{ booking.time_slot }}</div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="text-muted">Tests Booked</div>
-                            <div class="col-md-6">
-                            <div class="text-muted">Tests & Packages Booked</div>
-                            <div class="d-flex flex-wrap gap-1 mt-1">
-                                {% for pkg in booking.packages.all %}
-                                    <span class="badge bg-soft-teal text-teal border">
-                                        <i class="bi bi-stars me-1"></i>{{ pkg.name }}
-                                    </span>
-                                {% endfor %}
-                                {% for t in booking.tests.all %}
-                                    <span class="badge bg-light text-dark border">{{ t.name }}</span>
-                                {% endfor %}
-                                {% if not booking.packages.all and not booking.tests.all %}
-                                    <span class="text-muted">Booked via Prescription</span>
-                                {% endif %}
+                        <div class="dd-detail-item">
+                            <div class="dd-detail-key">Date &amp; Slot</div>
+                            <div class="dd-detail-val">
+                                {{ booking.preferred_date|default:"—" }}{% if booking.time_slot %} &middot; {{ booking.time_slot }}{% endif %}
                             </div>
-                        </div>  
+                        </div>
+                        <div class="dd-detail-item">
+                            <div class="dd-detail-key">Location / Address</div>
+                            <div class="dd-detail-val">{{ booking.address|default:"—" }}</div>
                         </div>
                     </div>
 
-                    <!-- PDF Reports Section -->
-                    <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> Digital Lab Reports</h6>
-                    {% if booking.reports.all %}
-                        <div class="list-group">
-                            {% for report in booking.reports.all %}
-                            <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                    <!-- Booked Tests & Packages -->
+                    {% if packages or tests %}
+                    <div class="dd-items-box">
+                        <div class="dd-detail-key mb-0">Booked Tests &amp; Packages</div>
+                        <div class="dd-chip-list">
+                            {% for pkg in packages %}
+                                <span class="dd-item-chip is-pkg">{{ pkg.name }}</span>
+                            {% endfor %}
+                            {% for t in tests %}
+                                <span class="dd-item-chip">{{ t.name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Uploaded PDF Reports (Reverse FK: booking.reports.all) -->
+                    <div class="dd-reports-wrap">
+                        {% if reports %}
+                            {% for report in reports %}
+                            <div class="dd-report-box is-ready">
                                 <div>
-                                    <div class="fw-bold">{{ report.report_title }}</div>
-                                    <small class="text-muted">Uploaded on {{ report.uploaded_at|date:"d M Y, h:i A" }}</small>
+                                    <div class="fw-bold" style="font-size: 0.88rem; color: var(--dd-ink, #0f172a);">
+                                        <i class="bi bi-file-earmark-check me-1 text-teal"></i> {{ report.report_title|default:"Lab Report" }}
+                                    </div>
+                                    <div style="font-size: 0.75rem; color: var(--dd-muted, #4e5d6b);">Verified digital PDF report ready to view or save.</div>
                                 </div>
-                                <a href="{{ report.report_pdf.url }}" target="_blank" download class="btn btn-teal btn-sm px-3 rounded-pill fw-semibold">
-                                    <i class="bi bi-download me-1"></i> Download PDF
+                                <a href="{{ report.report_pdf.url }}" target="_blank" rel="noopener noreferrer" class="dd-dl-btn">
+                                    <i class="bi bi-download"></i>
+                                    <span>Download PDF</span>
                                 </a>
                             </div>
                             {% endfor %}
-                        </div>
-                    {% else %}
-                        <div class="alert alert-light border text-muted small mb-0">
-                            <i class="bi bi-clock-history me-1 text-teal"></i>
-                            Your sample is currently being processed. Verified PDF reports will appear here as soon as they are uploaded by our pathologist.
-                        </div>
-                    {% endif %}
+                        {% else %}
+                            <div class="dd-report-box">
+                                <div>
+                                    <div class="fw-bold" style="font-size: 0.86rem; color: var(--dd-ink, #0f172a);">
+                                        <i class="bi bi-hourglass-split me-1 text-muted"></i> Report Pending Upload
+                                    </div>
+                                    <div style="font-size: 0.75rem; color: var(--dd-muted, #4e5d6b);">Your PDF download button will appear here once the lab uploads your report.</div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endwith %}
+
+            {% else %}
+            <!-- Initial 3-Step Guide (Error alert is handled cleanly by base.html messages) -->
+            <div class="dd-guide-grid">
+                <div class="dd-guide-card">
+                    <div class="dd-guide-num">STEP 01</div>
+                    <div class="dd-guide-title">Enter ID &amp; Phone</div>
+                    <p class="dd-guide-sub">Use the Booking ID and registered mobile number from your appointment.</p>
+                </div>
+                <div class="dd-guide-card">
+                    <div class="dd-guide-num">STEP 02</div>
+                    <div class="dd-guide-title">Track Progress</div>
+                    <p class="dd-guide-sub">Check live status from booking through collection and lab processing.</p>
+                </div>
+                <div class="dd-guide-card">
+                    <div class="dd-guide-num">STEP 03</div>
+                    <div class="dd-guide-title">Download PDF</div>
+                    <p class="dd-guide-sub">Open or save all uploaded PDF reports once published.</p>
                 </div>
             </div>
             {% endif %}
 
-        </div>  
+            <div class="dd-bottom-link">
+                <a href="{% url 'home' %}"><i class="bi bi-arrow-left me-1"></i>Back to Home</a>
+                <span>Need to schedule a new test? <a href="{% url 'book_test' %}">Book Appointment</a></span>
+            </div>
+        </div>
     </div>
-</div>
+</section>
+
+<script>
+(function () {
+    const stepper = document.getElementById('reportStepper');
+    const badge = document.getElementById('statusBadge');
+    if (!stepper) return;
+
+    const rawStatus = (stepper.dataset.status || '').toUpperCase();
+    const hasReport = stepper.dataset.hasReport === '1';
+
+    if (rawStatus.includes('CANCEL')) {
+        if (badge) badge.classList.add('is-cancelled');
+        stepper.style.display = 'none';
+        return;
+    }
+
+    let stage = 1;
+    if (rawStatus === 'REPORT_READY' || hasReport) {
+        stage = 4;
+        if (badge) badge.classList.add('is-ready');
+    } else if (rawStatus === 'PROCESSING') {
+        stage = 3;
+    } else if (rawStatus === 'COLLECTED') {
+        stage = 2;
+    }
+
+    stepper.querySelectorAll('.dd-step').forEach(function (el) {
+        const step = parseInt(el.dataset.step || '0', 10);
+        el.classList.remove('is-done', 'is-current');
+        if (step < stage) {
+            el.classList.add('is-done');
+        } else if (step === stage) {
+            el.classList.add('is-current');
+        }
+    });
+})();
+</script>
 {% endblock %}

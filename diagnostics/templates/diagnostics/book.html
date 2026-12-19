@@ -1,355 +1,970 @@
 {% extends 'diagnostics/base.html' %}
-{% block title %}Book Appointment | Apex Diagnostics{% endblock %}
+{% block title %}Book Appointment | {{ site_settings.lab_name }}{% endblock %}
 
 {% block content %}
 <style>
-    .booking-hero {
-        background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
-        color: #ffffff;
+    .dd-page-head {
+        background: #ffffff;
+        border-bottom: 1px solid var(--dd-border, #dfe6ea);
+        padding: 20px 0;
     }
-    .step-badge {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background-color: #f0fdfa;
-        color: #0f766e;
+    .dd-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.74rem;
+        color: var(--dd-subtle, #64748b);
+        margin-bottom: 6px;
+    }
+    .dd-breadcrumb a {
+        color: var(--dd-muted, #4e5d6b);
+        text-decoration: none;
+    }
+    .dd-breadcrumb a:hover { color: var(--dd-teal, #0b6b64); }
+    .dd-page-kicker {
+        display: block;
+        font-size: 0.68rem;
         font-weight: 700;
-        font-size: 0.85rem;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--dd-teal, #0b6b64);
+        margin-bottom: 3px;
+    }
+    .dd-page-title {
+        font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--dd-ink, #0f172a);
+        margin-bottom: 2px;
+        line-height: 1.2;
+    }
+    .dd-page-sub {
+        font-size: var(--fs-body, 0.84rem);
+        color: var(--dd-muted, #4e5d6b);
+        margin-bottom: 0;
+    }
+
+    .dd-book-wrap { padding: 24px 0 36px; }
+
+    /* Form Sections */
+    .dd-card {
+        background: var(--dd-surface, #ffffff);
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: var(--radius-lg, 12px);
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+    .dd-card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--dd-border, #dfe6ea);
+        background: #fafcfd;
+    }
+    .dd-step-num {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
+        font-size: 0.72rem;
+        font-weight: 700;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1.5px solid #0f766e;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
     }
-    .type-card {
+    .dd-card-head-title {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--dd-ink, #0f172a);
+        margin: 0;
+        letter-spacing: -0.015em;
+    }
+    .dd-card-body { padding: 18px; }
+
+    /* Form Controls */
+    .dd-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--dd-ink, #0f172a);
+        margin-bottom: 5px;
+    }
+    .dd-req { color: #b91c1c; }
+    .dd-input,
+    .dd-select,
+    .dd-textarea {
+        width: 100%;
+        border: 1px solid #cfd9df;
+        border-radius: var(--radius-md, 9px);
+        background-color: #ffffff;
+        color: var(--dd-ink, #0f172a);
+        font-size: 0.85rem;
+        padding: 0 12px;
+        height: 40px;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .dd-textarea {
+        height: auto;
+        min-height: 76px;
+        padding: 9px 12px;
+        resize: vertical;
+    }
+    .dd-input:focus,
+    .dd-select:focus,
+    .dd-textarea:focus {
+        border-color: var(--dd-teal, #0b6b64);
+        box-shadow: 0 0 0 3px rgba(11, 107, 100, 0.1);
+    }
+
+    /* Collection Mode Cards */
+    .dd-mode-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .dd-mode-option {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: var(--radius-md, 9px);
+        background: #fafcfd;
         cursor: pointer;
-        border: 2px solid #e2e8f0;
-        transition: all 0.2s ease;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+        margin: 0;
+    }
+    .dd-mode-option input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .dd-mode-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: #edf3f4;
+        border: 1px solid #dbe5e7;
+        color: var(--dd-teal, #0b6b64);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.96rem;
+        flex-shrink: 0;
+    }
+    .dd-mode-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--dd-ink, #0f172a);
+        line-height: 1.25;
+    }
+    .dd-mode-sub {
+        font-size: 0.73rem;
+        color: var(--dd-subtle, #64748b);
+        margin-top: 2px;
+        line-height: 1.3;
+    }
+    .dd-mode-option.is-active {
+        border-color: var(--dd-nav-bg, #0c2228);
+        background: var(--dd-teal-soft, #ebf4f3);
+        box-shadow: inset 0 0 0 1px var(--dd-nav-bg, #0c2228);
+    }
+    .dd-mode-option.is-active .dd-mode-icon {
+        background: var(--dd-nav-bg, #0c2228);
+        border-color: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
+    }
+    .dd-mode-option.is-locked {
+        opacity: 0.55;
+        cursor: not-allowed;
+        background: #f1f5f7;
+    }
+
+    .dd-lock-note {
+        display: none;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        background: #fef8e7;
+        border: 1px solid #f0dfb0;
+        color: #7c4a03;
+        font-size: 0.76rem;
+        line-height: 1.4;
+    }
+    .dd-lock-note.is-visible { display: flex; }
+
+    /* Pin Inline Row */
+    .dd-pin-row {
+        display: flex;
+        gap: 8px;
+    }
+    .dd-pin-check-btn {
+        height: 40px;
+        padding: 0 14px;
+        border-radius: var(--radius-md, 9px);
+        border: 1px solid var(--dd-nav-bg, #0c2228);
         background: #ffffff;
+        color: var(--dd-nav-bg, #0c2228);
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
     }
-    .type-card:hover {
-        border-color: #99f6e4;
+    .dd-pin-check-btn:hover {
+        background: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
     }
-    .type-card.active {
-        border-color: #0f766e;
-        background-color: #f0fdfa;
-        box-shadow: 0 6px 16px rgba(15, 118, 110, 0.1);
+    .dd-pin-status {
+        font-size: 0.73rem;
+        font-weight: 600;
+        margin-top: 5px;
     }
-    .upload-box {
-        border: 2px dashed #cbd5e1;
-        background: #f8fafc;
-        transition: border-color 0.2s ease, background 0.2s ease;
+    .dd-pin-status:empty { display: none; }
+
+    /* Selectable Packages & Tests */
+    .dd-subhead {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--dd-subtle, #64748b);
+        margin-bottom: 8px;
     }
-    .upload-box:hover {
-        border-color: #0f766e;
-        background: #f0fdfa;
+    .dd-pick-filter {
+        display: flex;
+        align-items: center;
+        height: 36px;
+        background: #f8fafb;
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: 8px;
+        padding: 0 10px;
+        margin-bottom: 10px;
     }
-    .test-scroll-box {
-        max-height: 240px;
+    .dd-pick-filter input {
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: 0.82rem;
+        width: 100%;
+        padding: 0 8px;
+    }
+    .dd-pick-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        max-height: 290px;
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+    .dd-pick-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: var(--radius-md, 9px);
+        background: #ffffff;
+        cursor: pointer;
+        margin: 0;
+        transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .dd-pick-row:hover { border-color: #b7c4cc; }
+    .dd-pick-row.is-selected {
+        border-color: var(--dd-teal, #0b6b64);
+        background: var(--dd-teal-soft, #ebf4f3);
+    }
+    .dd-pick-left {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        min-width: 0;
+    }
+    .dd-pick-left input[type="checkbox"] {
+        margin-top: 3px;
+        accent-color: var(--dd-nav-bg, #0c2228);
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+    }
+    .dd-pick-name {
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--dd-ink, #0f172a);
+        line-height: 1.3;
+    }
+    .dd-pick-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 3px;
+    }
+    .dd-mini-tag {
+        font-size: 0.68rem;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: #eef2f5;
+        color: #475569;
+        line-height: 1.2;
+    }
+    .dd-mini-tag.is-teal { background: #dff1ef; color: var(--dd-teal, #0b6b64); }
+    .dd-mini-tag.is-amber { background: #fef3c7; color: #92400e; }
+    .dd-pick-price {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--dd-ink, #0f172a);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    /* Prescription Upload Box */
+    .dd-upload-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 4px;
+        padding: 18px 14px;
+        border: 1.5px dashed #b9c7ce;
+        border-radius: var(--radius-md, 9px);
+        background: #f8fafb;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .dd-upload-box:hover {
+        border-color: var(--dd-teal, #0b6b64);
+        background: var(--dd-teal-soft, #ebf4f3);
+    }
+    .dd-upload-title {
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--dd-ink, #0f172a);
+    }
+    .dd-upload-sub {
+        font-size: 0.72rem;
+        color: var(--dd-subtle, #64748b);
+    }
+    .dd-file-chosen {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 8px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: var(--dd-teal-soft, #ebf4f3);
+        border: 1px solid #cce3e0;
+        font-size: 0.79rem;
+        color: var(--dd-ink, #0f172a);
+    }
+    .dd-file-chosen.is-visible { display: flex; }
+    .dd-file-clear {
+        border: 0;
+        background: transparent;
+        color: #b91c1c;
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    /* Sticky Summary Panel */
+    .dd-summary-card {
+        background: var(--dd-surface, #ffffff);
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: var(--radius-lg, 12px);
+        overflow: hidden;
+    }
+    @media (min-width: 992px) {
+        .dd-summary-card {
+            position: sticky;
+            top: 82px;
+        }
+    }
+    .dd-summary-head {
+        background: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
+        padding: 14px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .dd-summary-head h6 {
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin: 0;
+    }
+    .dd-summary-mode {
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #e2e8f0;
+    }
+    .dd-summary-body { padding: 16px 18px; }
+    .dd-sum-empty {
+        font-size: 0.8rem;
+        color: var(--dd-subtle, #64748b);
+        background: #f7f9fa;
+        border: 1px solid #e9eef1;
+        border-radius: 8px;
+        padding: 12px;
+        text-align: center;
+    }
+    .dd-sum-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 220px;
         overflow-y: auto;
     }
-    .form-check-input:checked {
-        background-color: #0f766e;
-        border-color: #0f766e;
+    .dd-sum-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 0.81rem;
+        color: var(--dd-muted, #4e5d6b);
+    }
+    .dd-sum-item-price {
+        font-weight: 600;
+        color: var(--dd-ink, #0f172a);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    .dd-sum-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid var(--dd-border, #dfe6ea);
+        margin-top: 14px;
+        padding-top: 12px;
+    }
+    .dd-sum-total-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--dd-muted, #4e5d6b);
+    }
+    .dd-sum-total-val {
+        font-size: 1.18rem;
+        font-weight: 800;
+        color: var(--dd-ink, #0f172a);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+    }
+    .dd-submit-btn {
+        width: 100%;
+        height: 44px;
+        border: 0;
+        border-radius: var(--radius-md, 9px);
+        background: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
+        font-size: 0.88rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 14px;
+        cursor: pointer;
+        transition: background-color 0.16s ease;
+    }
+    .dd-submit-btn:hover { background: var(--dd-teal, #0b6b64); }
+    .dd-reassure {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #edf2f5;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: var(--dd-subtle, #64748b);
+    }
+    .dd-reassure i { color: var(--dd-teal, #0b6b64); }
+
+    @media (max-width: 767px) {
+        .dd-page-head { padding: 14px 0; }
+        .dd-book-wrap { padding: 14px 0 24px; }
+        .dd-card-head { padding: 12px 14px; }
+        .dd-card-body { padding: 14px; }
+        .dd-mode-grid { grid-template-columns: 1fr; }
+        .dd-summary-body { padding: 14px; }
     }
 </style>
 
-<!-- Top Banner -->
-<section class="booking-hero py-4">
-    <div class="container py-2">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2 mb-2 fw-semibold">
-                    <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Instant Confirmation
-                </span>
-                <h2 class="fw-bold mb-1">Schedule Your Diagnostic Appointment</h2>
-                <p class="mb-0 text-white-50">Book doorstep sample collection or a zero-wait lab visit in under 60 seconds.</p>
-            </div>
-            <div class="d-flex gap-3 small">
-                <div class="bg-white bg-opacity-10 rounded-3 px-3 py-2">
-                    <i class="bi bi-shield-check text-warning me-1"></i> NABL Certified
-                </div>
-                <div class="bg-white bg-opacity-10 rounded-3 px-3 py-2">
-                    <i class="bi bi-file-earmark-pdf text-info me-1"></i> Same-Day PDF Reports
-                </div>
-            </div>
+<!-- Compact Corporate Header Strip -->
+<section class="dd-page-head">
+    <div class="container">
+        <div class="dd-breadcrumb">
+            <a href="{% url 'home' %}">Home</a>
+            <i class="bi bi-chevron-right" style="font-size: 0.65rem;"></i>
+            <span>Book Appointment</span>
         </div>
+        <span class="dd-page-kicker">Appointment Booking</span>
+        <h1 class="dd-page-title">Book a Lab Test or Package</h1>
+        <p class="dd-page-sub">Choose home sample collection or a centre visit, select tests or attach a prescription.</p>
     </div>
 </section>
 
-<!-- Main Booking Form -->
-<div class="container py-5">
-    <form method="POST" enctype="multipart/form-data">
-        {% csrf_token %}
-        <div class="row g-4">
+<section class="dd-book-wrap">
+    <div class="container">
+        <form method="post" action="" enctype="multipart/form-data" id="bookingForm">
+            {% csrf_token %}
+            <div class="row g-3 align-items-start">
+                <!-- Left Column: Clean 3-Step Form -->
+                <div class="col-lg-8">
 
-            <!-- Left Column: Steps 1 to 3 -->
-            <div class="col-lg-8">
-
-                <!-- Step 1: Appointment Type -->
-                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
-                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
-                        <span class="step-badge">1</span> Select Appointment Type
-                    </h5>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="card type-card active rounded-4 p-3 h-100" id="cardHome" onclick="selectType('HOME')">
-                                <input type="radio" name="collection_type" value="HOME" class="d-none" checked>
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="bg-soft-teal text-teal p-3 rounded-3 fs-3">
-                                        <i class="bi bi-house-heart-fill"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold text-dark">Home Sample Collection</div>
-                                        <small class="text-muted">Certified phlebotomist visits your doorstep</small>
-                                    </div>
-                                </div>
-                            </label>
+                    <!-- Step 01: Patient Details -->
+                    <div class="dd-card">
+                        <div class="dd-card-head">
+                            <span class="dd-step-num">01</span>
+                            <h2 class="dd-card-head-title">Patient Details</h2>
                         </div>
-                        <div class="col-md-6">
-                            <label class="card type-card rounded-4 p-3 h-100" id="cardLab" onclick="selectType('LAB')">
-                                <input type="radio" name="collection_type" value="LAB" class="d-none">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-3 fs-3">
-                                        <i class="bi bi-hospital-fill"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-bold text-dark">Lab Visit Appointment</div>
-                                        <small class="text-muted">Priority check-in at our diagnostic centre</small>
-                                    </div>
+                        <div class="dd-card-body">
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6">
+                                    <label class="dd-label" for="patient_name">Full Name <span class="dd-req">*</span></label>
+                                    <input type="text" class="dd-input" id="patient_name" name="patient_name" placeholder="Enter patient name" required>
                                 </div>
-                            </label>
+                                <div class="col-12 col-md-6">
+                                    <label class="dd-label" for="phone">Mobile Number <span class="dd-req">*</span></label>
+                                    <input type="tel" class="dd-input" id="phone" name="phone" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit mobile number" required>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label class="dd-label" for="age">Age <span class="dd-req">*</span></label>
+                                    <input type="number" class="dd-input" id="age" name="age" min="1" max="120" placeholder="Years" required>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label class="dd-label" for="gender">Gender <span class="dd-req">*</span></label>
+                                    <select class="dd-select" id="gender" name="gender" required>
+                                        <option value="">Select</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label class="dd-label" for="email">Email (Optional)</label>
+                                    <input type="email" class="dd-input" id="email" name="email" placeholder="For PDF copy">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 02: Collection Mode & Schedule -->
+                    <div class="dd-card">
+                        <div class="dd-card-head">
+                            <span class="dd-step-num">02</span>
+                            <h2 class="dd-card-head-title">Sample Collection &amp; Slot</h2>
+                        </div>
+                        <div class="dd-card-body">
+                            <div class="dd-mode-grid">
+                                <label class="dd-mode-option is-active" id="modeHomeLabel">
+                                    <input type="radio" name="collection_type" value="HOME" id="modeHome" checked>
+                                    <span class="dd-mode-icon"><i class="bi bi-house-door"></i></span>
+                                    <div>
+                                        <div class="dd-mode-title">Home Sample Pickup</div>
+                                        <div class="dd-mode-sub">Phlebotomist visits your doorstep</div>
+                                    </div>
+                                </label>
+                                <label class="dd-mode-option" id="modeLabLabel">
+                                    <input type="radio" name="collection_type" value="LAB" id="modeLab">
+                                    <span class="dd-mode-icon"><i class="bi bi-building"></i></span>
+                                    <div>
+                                        <div class="dd-mode-title">Lab Centre Visit</div>
+                                        <div class="dd-mode-sub">Walk in for blood tests, X-Ray, ECG or USG</div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="dd-lock-note" id="labOnlyLockNote" role="status">
+                                <i class="bi bi-lock-fill mt-1 flex-shrink-0"></i>
+                                <span id="labOnlyLockText">One or more selected tests require a Lab Centre Visit. Home pickup is disabled for this booking.</span>
+                            </div>
+
+                            <div class="row g-3 mt-1">
+                                <!-- Home Pickup Address Fields -->
+                                <div class="col-12 col-md-8" id="homeAddressGroup">
+                                    <label class="dd-label" for="address">Full Pickup Address <span class="dd-req">*</span></label>
+                                    <input type="text" class="dd-input" id="address" name="address" placeholder="House no., floor, street, landmark" required>
+                                </div>
+                                <div class="col-12 col-md-4" id="homePinGroup">
+                                    <label class="dd-label" for="pincode">Pin Code <span class="dd-req">*</span></label>
+                                    <div class="dd-pin-row">
+                                        <input type="text" class="dd-input" id="pincode" name="pincode" maxlength="6" inputmode="numeric" placeholder="6-digit" required>
+                                        <button type="button" class="dd-pin-check-btn" onclick="checkBookingPin()">Check</button>
+                                    </div>
+                                    <div id="bookingPinStatus" class="dd-pin-status"></div>
+                                </div>
+
+                                <!-- Lab Visit Centre Field -->
+                                <div class="col-12" id="labCentreGroup" style="display: none;">
+                                    <label class="dd-label" for="centre">Select Diagnostic Centre <span class="dd-req">*</span></label>
+                                    <select class="dd-select" id="centre" name="centre">
+                                        <option value="">Choose a centre</option>
+                                        {% for c in lab_centres %}
+                                            <option value="{{ c.id }}">{{ c.name }}{% if c.address %} — {{ c.address }}{% endif %}</option>
+                                        {% empty %}
+                                            <option value="main">{{ site_settings.lab_name }} — {{ site_settings.primary_address }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="col-12 col-md-6">
+                                    <label class="dd-label" for="preferred_date">Preferred Date <span class="dd-req">*</span></label>
+                                    <input type="date" class="dd-input" id="preferred_date" name="preferred_date" required>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label class="dd-label" for="time_slot">Preferred Time Slot <span class="dd-req">*</span></label>
+                                    <select class="dd-select" id="time_slot" name="time_slot" required>
+                                        <option value="">Select time slot</option>
+                                        <option value="06:30 AM - 08:00 AM">06:30 AM – 08:00 AM (Morning Fasting)</option>
+                                        <option value="08:00 AM - 10:00 AM">08:00 AM – 10:00 AM</option>
+                                        <option value="10:00 AM - 12:00 PM">10:00 AM – 12:00 PM</option>
+                                        <option value="12:00 PM - 02:00 PM">12:00 PM – 02:00 PM</option>
+                                        <option value="02:00 PM - 05:00 PM">02:00 PM – 05:00 PM</option>
+                                        <option value="05:00 PM - 08:00 PM">05:00 PM – 08:00 PM</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 03: Tests, Packages & Prescription -->
+                    <div class="dd-card mb-lg-0">
+                        <div class="dd-card-head">
+                            <span class="dd-step-num">03</span>
+                            <h2 class="dd-card-head-title">Tests, Packages &amp; Prescription</h2>
+                        </div>
+                        <div class="dd-card-body">
+                            {% if packages %}
+                            <div class="mb-4">
+                                <div class="dd-subhead">Health Packages</div>
+                                <div class="dd-pick-list" style="max-height: 220px;">
+                                    {% for pkg in packages %}
+                                    <label class="dd-pick-row" data-pick-card>
+                                        <span class="dd-pick-left">
+                                            <input type="checkbox"
+                                                   name="packages"
+                                                   value="{{ pkg.id }}"
+                                                   data-type="package"
+                                                   data-name="{{ pkg.name }}"
+                                                   data-price="{{ pkg.discounted_price|floatformat:0 }}"
+                                                   data-home="1">
+                                            <span>
+                                                <span class="dd-pick-name d-block">{{ pkg.name }}</span>
+                                                <span class="dd-pick-meta">
+                                                    <span class="dd-mini-tag is-teal">{{ pkg.tests.count }} tests</span>
+                                                    {% if pkg.is_popular %}<span class="dd-mini-tag">Recommended</span>{% endif %}
+                                                </span>
+                                            </span>
+                                        </span>
+                                        <span class="dd-pick-price">₹{{ pkg.discounted_price|floatformat:0 }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if tests %}
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="dd-subhead mb-0">Individual Tests</div>
+                                </div>
+                                <div class="dd-pick-filter">
+                                    <i class="bi bi-search text-muted small"></i>
+                                    <input type="text" id="pickTestSearch" placeholder="Filter tests by name or category...">
+                                </div>
+                                <div class="dd-pick-list" id="pickTestList">
+                                    {% for test in tests %}
+                                    <label class="dd-pick-row test-pick-row" data-pick-card data-search="{{ test.name|lower }} {{ test.get_category_display|lower }}">
+                                        <span class="dd-pick-left">
+                                            <input type="checkbox"
+                                                   name="tests"
+                                                   value="{{ test.id }}"
+                                                   data-type="test"
+                                                   data-name="{{ test.name }}"
+                                                   data-price="{{ test.price|floatformat:0 }}"
+                                                   data-home="{% if test.home_collection_available %}1{% else %}0{% endif %}">
+                                            <span>
+                                                <span class="dd-pick-name d-block">{{ test.name }}</span>
+                                                <span class="dd-pick-meta">
+                                                    <span class="dd-mini-tag">{{ test.get_category_display }}</span>
+                                                    {% if not test.home_collection_available %}
+                                                        <span class="dd-mini-tag is-teal">Lab Visit Only</span>
+                                                    {% endif %}
+                                                    {% if test.fasting_required %}
+                                                        <span class="dd-mini-tag is-amber">Fasting</span>
+                                                    {% endif %}
+                                                </span>
+                                            </span>
+                                        </span>
+                                        <span class="dd-pick-price">₹{{ test.price|floatformat:0 }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <!-- Prescription Upload -->
+                            <div class="mb-3">
+                                <div class="dd-subhead">Upload Prescription (Optional)</div>
+                                <label class="dd-upload-box" for="prescription">
+                                    <i class="bi bi-file-earmark-arrow-up fs-5" style="color: var(--dd-teal, #0b6b64);"></i>
+                                    <span class="dd-upload-title">Tap to attach doctor prescription</span>
+                                    <span class="dd-upload-sub">Accepted formats: JPG, PNG, PDF</span>
+                                    <input type="file" id="prescription" name="prescription" accept=".jpg,.jpeg,.png,.pdf" class="d-none">
+                                </label>
+                                <div class="dd-file-chosen" id="fileChosenBar">
+                                    <span class="text-truncate"><i class="bi bi-paperclip me-1"></i><span id="fileChosenName"></span></span>
+                                    <button type="button" class="dd-file-clear" id="fileClearBtn">Remove</button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="dd-label" for="notes">Additional Notes (Optional)</label>
+                                <textarea class="dd-textarea" id="notes" name="notes" placeholder="Any landmark, doctor instructions, or special request..."></textarea>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Step 2: Patient & Schedule Details -->
-                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
-                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
-                        <span class="step-badge">2</span> Patient & Schedule Details
-                    </h5>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Patient Full Name *</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-person text-muted"></i></span>
-                                <input type="text" name="patient_name" class="form-control" placeholder="e.g. Rahul Sharma" required>
+                <!-- Right Column: Sticky Booking Summary (No Call/WhatsApp Buttons) -->
+                <div class="col-lg-4">
+                    <div class="dd-summary-card">
+                        <div class="dd-summary-head">
+                            <h6>Booking Summary</h6>
+                            <span class="dd-summary-mode" id="summaryModeBadge">Home Pickup</span>
+                        </div>
+                        <div class="dd-summary-body">
+                            <div class="dd-sum-empty" id="sumEmpty">
+                                No tests or packages selected yet. You can also submit just your prescription.
                             </div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Mobile Number *</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-telephone text-muted"></i></span>
-                                <input type="tel" name="phone" class="form-control" placeholder="10-digit mobile number" required>
+                            <ul class="dd-sum-list" id="sumList" style="display: none;"></ul>
+
+                            <div class="dd-sum-total">
+                                <span class="dd-sum-total-label">Estimated Total</span>
+                                <span class="dd-sum-total-val" id="sumTotal">₹0</span>
                             </div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Preferred Date *</label>
-                            <input type="date" name="preferred_date" value="{{ today }}" min="{{ today }}" class="form-control" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Preferred Time Slot *</label>
-                            <select name="time_slot" class="form-select" required>
-                                <option value="07:00 AM - 09:00 AM">07:00 AM – 09:00 AM (Morning Fasting)</option>
-                                <option value="09:00 AM - 11:00 AM">09:00 AM – 11:00 AM</option>
-                                <option value="11:00 AM - 02:00 PM">11:00 AM – 02:00 PM</option>
-                                <option value="04:00 PM - 07:00 PM">04:00 PM – 07:00 PM (Evening)</option>
-                            </select>
-                        </div>
-                        <div class="col-12" id="addressBox">
-                            <label class="form-label small fw-semibold">Home Collection Address *</label>
-                            <textarea name="address" id="addressInput" rows="2" class="form-control" placeholder="House/Flat No., Street, Sector, Landmark, City" required></textarea>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- Step 3: Health Packages, Individual Tests & Prescription -->
-                <div class="card border-0 shadow-sm rounded-4 p-4">
-                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
-                        <span class="step-badge">3</span> Choose Tests, Packages or Prescription
-                    </h5>
+                            <button type="submit" class="dd-submit-btn">
+                                <span>Confirm Booking</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </button>
 
-                    <!-- Discounted Health Packages -->
-                    {% if packages %}
-                    <div class="mb-4">
-                        <label class="form-label small fw-bold text-teal mb-2">
-                            <i class="bi bi-stars me-1"></i> Preventive Health Packages (Best Value)
-                        </label>
-                        <div class="border rounded-4 p-3 bg-soft-teal">
-                            {% for pkg in packages %}
-                            <div class="form-check py-2 {% if not forloop.last %}border-bottom{% endif %}">
-                                <input class="form-check-input test-checkbox" type="checkbox" name="packages" value="{{ pkg.id }}"
-                                       data-price="{{ pkg.discounted_price }}" data-name="{{ pkg.name }}" id="pkg{{ pkg.id }}"
-                                       {% if preselected_package == pkg.id|stringformat:"s" %}checked{% endif %}>
-                                <label class="form-check-label d-flex justify-content-between align-items-center w-100" for="pkg{{ pkg.id }}">
-                                    <div>
-                                        <span class="fw-bold text-dark">{{ pkg.name }}</span>
-                                        <span class="badge bg-white text-teal border ms-1">{{ pkg.tests.count }} Tests</span>
-                                        {% if pkg.discount_percent %}
-                                            <span class="badge bg-success bg-opacity-10 text-success ms-1">{{ pkg.discount_percent }}% OFF</span>
-                                        {% endif %}
-                                    </div>
-                                    <div class="text-end">
-                                        <small class="text-muted text-decoration-line-through me-1">₹{{ pkg.original_price|floatformat:0 }}</small>
-                                        <strong class="text-teal">₹{{ pkg.discounted_price|floatformat:0 }}</strong>
-                                    </div>
-                                </label>
+                            <div class="dd-reassure">
+                                <span><i class="bi bi-shield-check me-2"></i>Pay at sample collection or centre</span>
+                                <span><i class="bi bi-file-earmark-pdf me-2"></i>Online PDF report via Track Report</span>
+                                <span><i class="bi bi-check2-circle me-2"></i>Booking ID generated after submit</span>
                             </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    <!-- Individual Lab Tests with Inline Search -->
-                    <div class="mb-4">
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                            <label class="form-label small fw-bold text-dark mb-0">
-                                <i class="bi bi-droplet-half text-teal me-1"></i> Individual Diagnostic Tests
-                            </label>
-                            <input type="text" id="inlineTestFilter" class="form-control form-control-sm" placeholder="Filter tests..." style="max-width: 220px;">
-                        </div>
-
-                        <div class="border rounded-4 p-3 bg-light test-scroll-box">
-                            {% for test in tests %}
-                            <div class="form-check py-2 border-bottom test-row">
-                                <input class="form-check-input test-checkbox" type="checkbox" name="tests" value="{{ test.id }}"
-                                       data-price="{{ test.price }}" data-name="{{ test.name }}" id="t{{ test.id }}">
-                                <label class="form-check-label d-flex justify-content-between align-items-center w-100" for="t{{ test.id }}">
-                                    <span>
-                                        <span class="fw-semibold text-dark">{{ test.name }}</span>
-                                        {% if test.fasting_required %}
-                                            <span class="badge bg-warning text-dark ms-1">Fasting</span>
-                                        {% endif %}
-                                    </span>
-                                    <span class="fw-bold text-teal">₹{{ test.price|floatformat:0 }}</span>
-                                </label>
-                            </div>
-                            {% empty %}
-                            <small class="text-muted">No individual tests available right now.</small>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <!-- Prescription Upload Box -->
-                    <div>
-                        <label class="form-label small fw-bold text-dark mb-2">
-                            <i class="bi bi-file-earmark-medical text-teal me-1"></i> Have a Doctor's Prescription? (Optional)
-                        </label>
-                        <div class="upload-box rounded-4 p-3 text-center">
-                            <input type="file" name="prescription" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm mb-2">
-                            <small class="text-muted">Upload PDF, JPG, or PNG. You can skip selecting tests if you upload a prescription.</small>
                         </div>
                     </div>
                 </div>
             </div>
+        </form>
+    </div>
+</section>
 
-            <!-- Right Column: Sticky Booking Summary -->
-            <div class="col-lg-4">
-                <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 90px;">
-                    <h5 class="fw-bold border-bottom pb-3 mb-3">Booking Summary</h5>
-
-                    <div class="d-flex justify-content-between mb-2 small">
-                        <span class="text-muted">Appointment Type</span>
-                        <span class="fw-bold text-teal" id="summaryType">Home Collection</span>
-                    </div>
-                    <div class="d-flex justify-content-between mb-2 small">
-                        <span class="text-muted">Items Selected</span>
-                        <span class="fw-bold" id="summaryCount">0</span>
-                    </div>
-                    <div class="d-flex justify-content-between mb-3 small">
-                        <span class="text-muted">Sample Collection Fee</span>
-                        <span class="badge bg-success bg-opacity-10 text-success fw-semibold">FREE</span>
-                    </div>
-
-                    <!-- Selected Items Preview -->
-                    <div id="selectedItemsList" class="bg-light rounded-3 p-2 mb-3 small text-muted" style="display: none;"></div>
-
-                    <hr>
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <span class="fw-bold fs-5">Estimated Total</span>
-                        <span class="fw-bold fs-3 text-teal">₹<span id="summaryTotal">0</span></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-teal btn-lg w-100 rounded-3 fw-semibold shadow-sm">
-                        Confirm Appointment <i class="bi bi-arrow-right ms-1"></i>
-                    </button>
-
-                    <div class="mt-3 pt-3 border-top text-muted small">
-                        <div class="mb-1"><i class="bi bi-check-circle-fill text-teal me-1"></i> Pay online or at sample collection</div>
-                        <div><i class="bi bi-check-circle-fill text-teal me-1"></i> Free rescheduling before sample pickup</div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </form>
-</div>
+{{ site_settings.pincode_list|json_script:"booking-serviceable-pincodes" }}
 
 <script>
-    function selectType(type) {
-        const cardHome = document.getElementById('cardHome');
-        const cardLab = document.getElementById('cardLab');
-        const addressBox = document.getElementById('addressBox');
-        const addressInput = document.getElementById('addressInput');
-        const summaryType = document.getElementById('summaryType');
+(function () {
+    const modeHome = document.getElementById('modeHome');
+    const modeLab = document.getElementById('modeLab');
+    const modeHomeLabel = document.getElementById('modeHomeLabel');
+    const modeLabLabel = document.getElementById('modeLabLabel');
+    const homeAddressGroup = document.getElementById('homeAddressGroup');
+    const homePinGroup = document.getElementById('homePinGroup');
+    const labCentreGroup = document.getElementById('labCentreGroup');
+    const addressInput = document.getElementById('address');
+    const pinInput = document.getElementById('pincode');
+    const centreSelect = document.getElementById('centre');
+    const lockNote = document.getElementById('labOnlyLockNote');
+    const lockText = document.getElementById('labOnlyLockText');
+    const summaryModeBadge = document.getElementById('summaryModeBadge');
+    const sumEmpty = document.getElementById('sumEmpty');
+    const sumList = document.getElementById('sumList');
+    const sumTotal = document.getElementById('sumTotal');
+    const dateInput = document.getElementById('preferred_date');
+    const pickSearch = document.getElementById('pickTestSearch');
+    const rxInput = document.getElementById('prescription');
+    const fileBar = document.getElementById('fileChosenBar');
+    const fileNameEl = document.getElementById('fileChosenName');
+    const fileClearBtn = document.getElementById('fileClearBtn');
 
-        if (type === 'HOME') {
-            cardHome.classList.add('active');
-            cardLab.classList.remove('active');
-            addressBox.style.display = 'block';
-            addressInput.required = true;
-            summaryType.textContent = 'Home Collection';
-        } else {
-            cardLab.classList.add('active');
-            cardHome.classList.remove('active');
-            addressBox.style.display = 'none';
-            addressInput.required = false;
-            summaryType.textContent = 'Lab Visit';
-        }
+    // Default min date = today
+    if (dateInput) {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const today = yyyy + '-' + mm + '-' + dd;
+        dateInput.min = today;
+        if (!dateInput.value) dateInput.value = today;
     }
 
-    // Live Price & Selected Items Summary
-    const checkboxes = document.querySelectorAll('.test-checkbox');
-    const selectedListBox = document.getElementById('selectedItemsList');
+    function applyCollectionMode() {
+        const isLab = modeLab.checked;
+        modeHomeLabel.classList.toggle('is-active', !isLab);
+        modeLabLabel.classList.toggle('is-active', isLab);
 
-    function updateSummary() {
-        let total = 0, count = 0;
-        let itemsHtml = '';
+        homeAddressGroup.style.display = isLab ? 'none' : '';
+        homePinGroup.style.display = isLab ? 'none' : '';
+        labCentreGroup.style.display = isLab ? '' : 'none';
 
-        checkboxes.forEach(item => {
-            if (item.checked) {
-                const price = parseFloat(item.dataset.price);
-                total += price;
-                count++;
-                itemsHtml += `<div class="d-flex justify-content-between py-1">
-                    <span class="text-truncate pe-2">• ${item.dataset.name}</span>
-                    <span class="fw-semibold text-dark">₹${price.toFixed(0)}</span>
-                </div>`;
-            }
+        addressInput.required = !isLab;
+        pinInput.required = !isLab;
+        centreSelect.required = isLab;
+
+        summaryModeBadge.textContent = isLab ? 'Lab Visit' : 'Home Pickup';
+    }
+
+    function updateSummaryAndLocks() {
+        const checked = Array.from(document.querySelectorAll('input[name="packages"]:checked, input[name="tests"]:checked'));
+        let total = 0;
+        const labOnlyNames = [];
+
+        // Toggle selected row highlight
+        document.querySelectorAll('[data-pick-card]').forEach(function (card) {
+            const cb = card.querySelector('input[type="checkbox"]');
+            card.classList.toggle('is-selected', Boolean(cb && cb.checked));
         });
 
-        document.getElementById('summaryCount').textContent = count;
-        document.getElementById('summaryTotal').textContent = total.toFixed(0);
+        // Clear and rebuild summary using safe DOM nodes
+        while (sumList.firstChild) sumList.removeChild(sumList.firstChild);
 
-        if (count > 0) {
-            selectedListBox.innerHTML = itemsHtml;
-            selectedListBox.style.display = 'block';
+        checked.forEach(function (cb) {
+            const price = parseFloat(cb.dataset.price || '0') || 0;
+            const name = cb.dataset.name || 'Item';
+            total += price;
+
+            if (cb.dataset.home === '0') {
+                labOnlyNames.push(name);
+            }
+
+            const li = document.createElement('li');
+            li.className = 'dd-sum-item';
+            const spanName = document.createElement('span');
+            spanName.textContent = name;
+            const spanPrice = document.createElement('span');
+            spanPrice.className = 'dd-sum-item-price';
+            spanPrice.textContent = '₹' + Math.round(price);
+            li.appendChild(spanName);
+            li.appendChild(spanPrice);
+            sumList.appendChild(li);
+        });
+
+        if (checked.length === 0) {
+            sumEmpty.style.display = '';
+            sumList.style.display = 'none';
         } else {
-            selectedListBox.style.display = 'none';
+            sumEmpty.style.display = 'none';
+            sumList.style.display = 'flex';
         }
+        sumTotal.textContent = '₹' + Math.round(total);
+
+        // Enforce Lab Visit lock if any lab-only test is chosen
+        if (labOnlyNames.length > 0) {
+            modeLab.checked = true;
+            modeHome.disabled = true;
+            modeHomeLabel.classList.add('is-locked');
+            lockNote.classList.add('is-visible');
+            lockText.textContent = labOnlyNames.join(', ') + ' requires a Lab Centre Visit. Home pickup is locked for this booking.';
+        } else {
+            modeHome.disabled = false;
+            modeHomeLabel.classList.remove('is-locked');
+            lockNote.classList.remove('is-visible');
+        }
+
+        applyCollectionMode();
     }
 
-    checkboxes.forEach(cb => cb.addEventListener('change', updateSummary));
-    updateSummary();
+    // Pre-select ?test= or ?package= from URL query parameters
+    const params = new URLSearchParams(window.location.search);
+    const preTest = params.get('test');
+    const prePkg = params.get('package');
+    if (preTest) {
+        const el = document.querySelector('input[name="tests"][value="' + CSS.escape(preTest) + '"]');
+        if (el) el.checked = true;
+    }
+    if (prePkg) {
+        const el = document.querySelector('input[name="packages"][value="' + CSS.escape(prePkg) + '"]');
+        if (el) el.checked = true;
+    }
 
-    // Inline Test Search Filter
-    const filterInput = document.getElementById('inlineTestFilter');
-    if (filterInput) {
-        filterInput.addEventListener('input', function () {
-            const q = this.value.toLowerCase();
-            document.querySelectorAll('.test-row').forEach(row => {
-                row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
+    document.querySelectorAll('input[name="packages"], input[name="tests"]').forEach(function (cb) {
+        cb.addEventListener('change', updateSummaryAndLocks);
+    });
+    modeHome.addEventListener('change', applyCollectionMode);
+    modeLab.addEventListener('change', applyCollectionMode);
+
+    // Inline test search filter
+    if (pickSearch) {
+        pickSearch.addEventListener('input', function () {
+            const q = pickSearch.value.trim().toLowerCase();
+            document.querySelectorAll('.test-pick-row').forEach(function (row) {
+                const hay = row.dataset.search || '';
+                row.style.display = (!q || hay.includes(q)) ? 'flex' : 'none';
             });
         });
     }
+
+    // Prescription file indicator
+    if (rxInput) {
+        rxInput.addEventListener('change', function () {
+            if (rxInput.files && rxInput.files.length > 0) {
+                fileNameEl.textContent = rxInput.files[0].name;
+                fileBar.classList.add('is-visible');
+            } else {
+                fileBar.classList.remove('is-visible');
+            }
+        });
+    }
+    if (fileClearBtn) {
+        fileClearBtn.addEventListener('click', function () {
+            rxInput.value = '';
+            fileBar.classList.remove('is-visible');
+        });
+    }
+
+    // Pin code serviceability check
+    window.checkBookingPin = function () {
+        const pin = (pinInput.value || '').trim();
+        const status = document.getElementById('bookingPinStatus');
+        const pinEl = document.getElementById('booking-serviceable-pincodes');
+        const serviceable = pinEl ? JSON.parse(pinEl.textContent) : [];
+
+        if (!/^\d{6}$/.test(pin)) {
+            status.style.color = '#b91c1c';
+            status.textContent = 'Enter a valid 6-digit pin code.';
+            return;
+        }
+        if (serviceable.includes(pin)) {
+            status.style.color = '#0b6b64';
+            status.textContent = 'Home pickup available in ' + pin + '.';
+        } else {
+            status.style.color = '#b45309';
+            status.textContent = 'Limited home slots. Consider Lab Visit.';
+        }
+    };
+
+    updateSummaryAndLocks();
+})();
 </script>
 {% endblock %}

@@ -1,52 +1,356 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Login - PathLab Diagnostics</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light d-flex align-items-center min-vh-100">
+{% extends 'diagnostics/base.html' %}
+{% block title %}Staff Login | {{ site_settings.lab_name }}{% endblock %}
 
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-5 col-lg-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-body p-4">
-                    <div class="text-center mb-4">
-                        <h4 class="fw-bold text-primary mb-1">🧬 PathLab Staff Portal</h4>
-                        <small class="text-muted">Sirf Lab Staff aur Admin ke liye</small>
+{% block content %}
+<style>
+    .dd-login-section {
+        min-height: calc(100vh - 220px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 16px 48px;
+    }
+    .dd-login-shell {
+        width: 100%;
+        max-width: 410px;
+    }
+
+    .dd-login-card {
+        background: var(--dd-surface, #ffffff);
+        border: 1px solid var(--dd-border, #dfe6ea);
+        border-radius: var(--radius-lg, 12px);
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(12, 34, 40, 0.06);
+    }
+
+    /* Dark Corporate Header Strip */
+    .dd-login-head {
+        background-color: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
+        padding: 22px 24px 20px;
+        border-bottom: 2px solid var(--dd-teal, #0b6b64);
+    }
+    .dd-login-brand-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .dd-login-mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .dd-login-kicker {
+        display: block;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--dd-accent-line, #2d9c92);
+        line-height: 1.2;
+        margin-bottom: 2px;
+    }
+    .dd-login-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0;
+        line-height: 1.2;
+        color: #ffffff;
+    }
+    .dd-login-sub {
+        font-size: 0.79rem;
+        color: rgba(226, 232, 240, 0.74);
+        margin: 10px 0 0;
+        line-height: 1.4;
+    }
+
+    /* Form Body */
+    .dd-login-body {
+        padding: 24px;
+    }
+
+    .dd-login-error {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 10px 12px;
+        border-radius: var(--radius-md, 9px);
+        background: #fef2f2;
+        border: 1px solid #f2c8c8;
+        color: #991b1b;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        margin-bottom: 16px;
+    }
+
+    .dd-login-group {
+        margin-bottom: 16px;
+    }
+    .dd-login-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--dd-ink, #0f172a);
+        margin-bottom: 6px;
+    }
+    .dd-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .dd-input-icon {
+        position: absolute;
+        left: 12px;
+        color: var(--dd-subtle, #64748b);
+        font-size: 0.92rem;
+        pointer-events: none;
+        display: inline-flex;
+    }
+    .dd-login-input {
+        width: 100%;
+        height: 42px;
+        border: 1px solid #cfd9df;
+        border-radius: var(--radius-md, 9px);
+        background: #ffffff;
+        color: var(--dd-ink, #0f172a);
+        font-size: 0.86rem;
+        padding: 0 12px 0 38px;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .dd-login-input.has-toggle {
+        padding-right: 42px;
+    }
+    .dd-login-input:focus {
+        border-color: var(--dd-teal, #0b6b64);
+        box-shadow: 0 0 0 3px rgba(11, 107, 100, 0.1);
+    }
+    .dd-pwd-toggle {
+        position: absolute;
+        right: 6px;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--dd-subtle, #64748b);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .dd-pwd-toggle:hover {
+        color: var(--dd-ink, #0f172a);
+        background: #f1f5f7;
+    }
+
+    .dd-login-btn {
+        width: 100%;
+        height: 42px;
+        border: 0;
+        border-radius: var(--radius-md, 9px);
+        background: var(--dd-nav-bg, #0c2228);
+        color: #ffffff;
+        font-size: 0.86rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 6px;
+        cursor: pointer;
+        transition: background-color 0.16s ease, opacity 0.16s ease;
+    }
+    .dd-login-btn:hover {
+        background: var(--dd-teal, #0b6b64);
+    }
+    .dd-login-btn:disabled {
+        opacity: 0.72;
+        cursor: wait;
+    }
+
+    .dd-login-note {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid #edf2f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 0.73rem;
+        color: var(--dd-subtle, #64748b);
+        text-align: center;
+    }
+    .dd-login-note i {
+        color: var(--dd-teal, #0b6b64);
+    }
+
+    .dd-login-back {
+        margin-top: 16px;
+        text-align: center;
+    }
+    .dd-login-back a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--dd-muted, #4e5d6b);
+        text-decoration: none;
+        transition: color 0.15s ease;
+    }
+    .dd-login-back a:hover {
+        color: var(--dd-teal, #0b6b64);
+    }
+
+    @media (max-width: 575px) {
+        .dd-login-section {
+            min-height: auto;
+            padding: 28px 14px 36px;
+            align-items: flex-start;
+        }
+        .dd-login-head {
+            padding: 18px 18px 16px;
+        }
+        .dd-login-body {
+            padding: 20px 18px;
+        }
+    }
+</style>
+
+<section class="dd-login-section">
+    <div class="dd-login-shell">
+        <div class="dd-login-card">
+            <div class="dd-login-head">
+                <div class="dd-login-brand-row">
+                    <span class="dd-login-mark" aria-hidden="true">
+                        <i class="bi bi-shield-lock" style="font-size: 1.05rem;"></i>
+                    </span>
+                    <div>
+                        <span class="dd-login-kicker">{{ site_settings.lab_name }}</span>
+                        <h1 class="dd-login-title">Staff Portal</h1>
                     </div>
+                </div>
+                <p class="dd-login-sub">Sign in with your authorized account to manage bookings and publish lab reports.</p>
+            </div>
 
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %} small py-2">
-                                {{ message }}
-                            </div>
-                        {% endfor %}
+            <div class="dd-login-body">
+                {% if error %}
+                <div class="dd-login-error" role="alert">
+                    <i class="bi bi-exclamation-circle mt-1 flex-shrink-0"></i>
+                    <span>{{ error }}</span>
+                </div>
+                {% elif form and form.errors %}
+                <div class="dd-login-error" role="alert">
+                    <i class="bi bi-exclamation-circle mt-1 flex-shrink-0"></i>
+                    <span>Invalid username or password. Please check your credentials and try again.</span>
+                </div>
+                {% endif %}
+
+                <form method="post" action="" id="staffLoginForm" novalidate>
+                    {% csrf_token %}
+                    {% if next or request.GET.next %}
+                        <input type="hidden" name="next" value="{{ next|default:request.GET.next }}">
                     {% endif %}
 
-                    <form method="POST">
-                        {% csrf_token %}
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Username</label>
-                            <input type="text" name="username" class="form-control" placeholder="Enter staff username" required autofocus>
+                    <div class="dd-login-group">
+                        <label class="dd-login-label" for="id_username">Username</label>
+                        <div class="dd-input-wrap">
+                            <span class="dd-input-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
+                            <input type="text"
+                                   class="dd-login-input"
+                                   id="id_username"
+                                   name="username"
+                                   value="{{ form.username.value|default:'' }}"
+                                   placeholder="Enter staff username"
+                                   autocomplete="username"
+                                   autofocus
+                                   required>
                         </div>
-                        <div class="mb-4">
-                            <label class="form-label fw-semibold small">Password</label>
-                            <input type="password" name="password" class="form-control" placeholder="Enter password" required>
-                        </div>
-                        <button type="submit" class="btn btn-primary w-100 fw-semibold">Login to Dashboard</button>
-                    </form>
-
-                    <div class="text-center mt-3">
-                        <a href="{% url 'home' %}" class="text-decoration-none small text-muted">← Client Website par wapas jayein</a>
                     </div>
+
+                    <div class="dd-login-group">
+                        <label class="dd-login-label" for="id_password">Password</label>
+                        <div class="dd-input-wrap">
+                            <span class="dd-input-icon" aria-hidden="true"><i class="bi bi-key"></i></span>
+                            <input type="password"
+                                   class="dd-login-input has-toggle"
+                                   id="id_password"
+                                   name="password"
+                                   placeholder="Enter password"
+                                   autocomplete="current-password"
+                                   required>
+                            <button type="button"
+                                    class="dd-pwd-toggle"
+                                    id="togglePwdBtn"
+                                    aria-label="Show password"
+                                    title="Show password">
+                                <i class="bi bi-eye" id="togglePwdIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="dd-login-btn" id="loginSubmitBtn">
+                        <span>Sign In</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div class="dd-login-note">
+                    <i class="bi bi-lock-fill"></i>
+                    <span>Restricted to authorized lab personnel only</span>
                 </div>
             </div>
         </div>
-    </div>
-</div>
 
-</body>
-</html>
+        <div class="dd-login-back">
+            <a href="{% url 'home' %}">
+                <i class="bi bi-arrow-left"></i>
+                <span>Back to Home</span>
+            </a>
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    const pwdInput = document.getElementById('id_password');
+    const toggleBtn = document.getElementById('togglePwdBtn');
+    const toggleIcon = document.getElementById('togglePwdIcon');
+    const form = document.getElementById('staffLoginForm');
+    const submitBtn = document.getElementById('loginSubmitBtn');
+
+    if (toggleBtn && pwdInput && toggleIcon) {
+        toggleBtn.addEventListener('click', function () {
+            const isHidden = pwdInput.type === 'password';
+            pwdInput.type = isHidden ? 'text' : 'password';
+            toggleIcon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+            toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            toggleBtn.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
+            pwdInput.focus();
+        });
+    }
+
+    if (form && submitBtn) {
+        form.addEventListener('submit', function () {
+            const userVal = (document.getElementById('id_username')?.value || '').trim();
+            const passVal = (pwdInput?.value || '').trim();
+            if (userVal && passVal) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Signing in...';
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}
